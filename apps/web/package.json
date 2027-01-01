@@ -1,0 +1,26 @@
+{
+	"name": "@status-board/web",
+	"version": "0.0.0",
+	"private": true,
+	"license": "MIT",
+	"scripts": {
+		"dev": "next dev --port 3000",
+		"build": "next build",
+		"start": "next start",
+		"typecheck": "next typegen && tsc"
+	},
+	"dependencies": {
+		"@status-board/brand": "workspace:*",
+		"next": "16.5.3",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@tailwindcss/postcss": "4.3.5",
+		"@types/node": "26.6.12",
+		"@types/react": "19.3.4",
+		"@types/react-dom": "19.3.0",
+		"tailwindcss": "4.3.5",
+		"typescript": "7.1.2"
+	}
+}

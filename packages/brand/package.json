@@ -1,0 +1,10 @@
+{
+	"name": "@status-board/brand",
+	"version": "0.0.0",
+	"private": true,
+	"license": "MIT",
+	"exports": {
+		"./icon.svg": "./status-board-icon.svg",
+		"./logo.svg": "./status-board-logo.svg"
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"expo": {
+		"name": "Status Board",
+		"slug": "status-board",
+		"version": "0.0.0",
+		"orientation": "landscape",
+		"userInterfaceStyle": "dark",
+		"backgroundColor": "#0d1319",
+		"android": {
+			"package": "io.statusboard.tv"
+		},
+		"ios": {
+			"bundleIdentifier": "io.statusboard.tv"
+		},
+		"plugins": [["@react-native-tvos/config-tv", { "isTV": true }], "expo-font"]
+	}
+}

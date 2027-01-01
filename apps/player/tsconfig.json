@@ -1,0 +1,9 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"jsx": "react-jsx",
+		"types": ["node", "react-native", "vite/client"],
+		"lib": ["ES2023", "dom", "dom.iterable"]
+	},
+	"include": ["src", "vite.config.ts"]
+}

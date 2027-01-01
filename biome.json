@@ -27,5 +27,22 @@
 				"organizeImports": "on"
 			}
 		}
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["packages/widgets/**"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noReactNativeRawText": {
+							"level": "error",
+							"options": {
+								"skip": ["Label", "Note"]
+							}
+						}
+					}
+				}
+			}
+		}
+	]
 }

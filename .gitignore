@@ -2,6 +2,7 @@ node_modules/
 .turbo/
 .vercel/
 .next/
+dist/
 next-env.d.ts
 *.tsbuildinfo
 coverage/
@@ -13,3 +14,9 @@ coverage/
 # env files
 .env*
 !.env.example
+
+# Expo writes these when it builds the TV app.
+apps/tv/android/
+apps/tv/ios/
+.expo/
+expo-env.d.ts

@@ -8,11 +8,16 @@ You will be able to use our hosted version or run it yourself with Docker.
 
 ## What is here
 
-| Path                                 | What it is                                                     |
-| ------------------------------------ | -------------------------------------------------------------- |
-| [`apps/web`](apps/web)               | The site at [status-board.io](https://status-board.io)         |
-| [`packages/schema`](packages/schema) | The dashboard format shared by the builder, server and screens |
-| [`packages/brand`](packages/brand)   | Logo files                                                     |
+| Path                                   | What it is                                                        |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| [`apps/web`](apps/web)                 | The site at [status-board.io](https://status-board.io)            |
+| [`apps/player`](apps/player)           | Shows a dashboard in a browser, back to Chromium 85 for older TVs |
+| [`apps/tv`](apps/tv)                   | The app for Android TV and Apple TV                               |
+| [`packages/widgets`](packages/widgets) | The widgets, written once in React Native for every screen        |
+| [`packages/schema`](packages/schema)   | The dashboard format shared by the builder, server and screens    |
+| [`packages/brand`](packages/brand)     | Logo files                                                        |
+
+The player and the TV app only show sample data so far.
 
 ## Setup
 
@@ -24,14 +29,30 @@ pnpm install
 pnpm dev
 ```
 
-| Command          | What it does                    |
-| ---------------- | ------------------------------- |
-| `pnpm dev`       | Start the site on port 3000     |
-| `pnpm build`     | Build everything                |
-| `pnpm lint`      | Check formatting and lint rules |
-| `pnpm format`    | Fix formatting and lint rules   |
-| `pnpm typecheck` | Check types                     |
-| `pnpm test`      | Run the tests                   |
+| Command          | What it does                     |
+| ---------------- | -------------------------------- |
+| `pnpm dev`       | Start everything for development |
+| `pnpm build`     | Build everything                 |
+| `pnpm lint`      | Check formatting and lint rules  |
+| `pnpm format`    | Fix formatting and lint rules    |
+| `pnpm typecheck` | Check types                      |
+| `pnpm test`      | Run the tests                    |
+
+### Building the Android TV app
+
+You need Java 21 and the Android SDK, with `JAVA_HOME` and `ANDROID_HOME` set.
+
+```bash
+cd apps/tv
+pnpm prebuild:tv
+cd android && ./gradlew :app:assembleRelease
+```
+
+The app is then in `app/build/outputs/apk/release`. In an emulator, turn on hardware graphics, or it will look much
+slower than a real TV.
+
+React Native only works with the exact React version it was built for, so the player, the TV app and the widgets stay on
+that version together. The site can move ahead of them.
 
 ## The old version
 

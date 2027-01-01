@@ -1,26 +1,78 @@
 import regular from "@expo-google-fonts/exo/400Regular/Exo_400Regular.ttf?url";
 import semibold from "@expo-google-fonts/exo/600SemiBold/Exo_600SemiBold.ttf?url";
-import { Board, font } from "@status-board/widgets";
+import { Board, font, screenUnit } from "@status-board/widgets";
 import { sampleDashboard, useSampleData } from "@status-board/widgets/sample";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useWindowDimensions } from "react-native";
+import { connect, type View } from "./connection.ts";
+import { Code, Message, Offline } from "./Message.tsx";
+import { reloadOnUpdate } from "./update.ts";
 
-// For testing: ?step=20 holds the sample data still, ?every=20 updates it faster.
+const link = location.hash.slice(1);
+// The link's token is a password, so it shouldn't stay in the address bar.
+if (link) history.replaceState(null, "", location.pathname + location.search);
+
+function Screen() {
+	const size = useWindowDimensions();
+	const [view, setView] = useState<View>();
+	useEffect(
+		() =>
+			connect({
+				store: localStorage,
+				linkToken: link,
+				fetch: (...args) => fetch(...args),
+				onChange: setView,
+			}),
+		[],
+	);
+	useEffect(() => reloadOnUpdate(), []);
+
+	const screen = view?.screen;
+	if (!screen) {
+		return (
+			<Message {...size}>
+				{view?.offlineSince ? "Can't reach the server. Still trying." : ""}
+			</Message>
+		);
+	}
+	if (screen.state === "pairing") return <Code {...size} code={screen.code} />;
+	if (screen.state === "empty") {
+		return (
+			<Message {...size}>
+				{`${screen.screen} is ready. Choose a dashboard for it and publish it, and it will appear here.`}
+			</Message>
+		);
+	}
+	return (
+		<>
+			<Board
+				{...size}
+				dashboard={screen.dashboard}
+				data={screen.data}
+				stale={screen.stale}
+			/>
+			{view.offlineSince && (
+				<Offline
+					since={view.offlineSince}
+					u={screenUnit(size.width, size.height)}
+				/>
+			)}
+		</>
+	);
+}
+
+// For testing without a server: ?step=20 holds the sample data still, and
+// ?every=20 updates it faster.
 const query = new URLSearchParams(location.search);
 const option = (name: string) =>
 	query.has(name) ? Number(query.get(name)) : undefined;
-const options = { step: option("step"), every: option("every") };
+const sample = { step: option("step"), every: option("every") };
 
-function App() {
-	const { width, height } = useWindowDimensions();
-	const data = useSampleData(options);
+function Sample() {
+	const size = useWindowDimensions();
 	return (
-		<Board
-			dashboard={sampleDashboard}
-			data={data}
-			width={width}
-			height={height}
-		/>
+		<Board {...size} dashboard={sampleDashboard} data={useSampleData(sample)} />
 	);
 }
 
@@ -34,7 +86,8 @@ async function start() {
 		faces.map(async (face) => document.fonts.add(await face.load())),
 	);
 	const root = document.getElementById("root");
-	if (root) createRoot(root).render(<App />);
+	const useSample = sample.step !== undefined || sample.every !== undefined;
+	if (root) createRoot(root).render(useSample ? <Sample /> : <Screen />);
 }
 
 start();

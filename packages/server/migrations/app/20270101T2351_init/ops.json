@@ -1,0 +1,903 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.Dashboard",
+    "label": "Create table \"Dashboard\"",
+    "summary": "Creates table \"Dashboard\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Dashboard"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Dashboard\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Dashboard\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Dashboard\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Dashboard\"",
+        "sql": "CREATE TABLE \"public\".\"Dashboard\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"draft\" jsonb NOT NULL,\n  \"id\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"orgId\" text NOT NULL,\n  \"revision\" int4 DEFAULT 1 NOT NULL,\n  \"updatedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Dashboard\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Dashboard\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Dashboard\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.DashboardVersion",
+    "label": "Create table \"DashboardVersion\"",
+    "summary": "Creates table \"DashboardVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "DashboardVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"DashboardVersion\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"DashboardVersion\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"DashboardVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"DashboardVersion\"",
+        "sql": "CREATE TABLE \"public\".\"DashboardVersion\" (\n  \"content\" jsonb NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"dashboardId\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"number\" int4 NOT NULL,\n  \"publishedBy\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"DashboardVersion\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"DashboardVersion\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"DashboardVersion\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Dataset",
+    "label": "Create table \"Dataset\"",
+    "summary": "Creates table \"Dataset\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Dataset"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Dataset\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Dataset\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Dataset\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Dataset\"",
+        "sql": "CREATE TABLE \"public\".\"Dataset\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"error\" text,\n  \"failures\" int4 DEFAULT 0 NOT NULL,\n  \"id\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"nextRefreshAt\" timestamptz(3),\n  \"orgId\" text NOT NULL,\n  \"pushHash\" text,\n  \"refreshSeconds\" int4 DEFAULT 300 NOT NULL,\n  \"revision\" int4 DEFAULT 1 NOT NULL,\n  \"secrets\" text,\n  \"source\" jsonb NOT NULL,\n  \"value\" jsonb,\n  \"valueAt\" timestamptz(3),\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Dataset\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Dataset\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Dataset\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Pairing",
+    "label": "Create table \"Pairing\"",
+    "summary": "Creates table \"Pairing\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Pairing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Pairing\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Pairing\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Pairing\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Pairing\"",
+        "sql": "CREATE TABLE \"public\".\"Pairing\" (\n  \"code\" text NOT NULL,\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"tokenHash\" text NOT NULL,\n  PRIMARY KEY (\"code\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Pairing\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Pairing\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Pairing\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Screen",
+    "label": "Create table \"Screen\"",
+    "summary": "Creates table \"Screen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Screen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Screen\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Screen\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Screen\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Screen\"",
+        "sql": "CREATE TABLE \"public\".\"Screen\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"dashboardId\" text,\n  \"id\" text NOT NULL,\n  \"lastSeenAt\" timestamptz(3),\n  \"name\" text NOT NULL,\n  \"orgId\" text NOT NULL,\n  \"tokenHash\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Screen\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Screen\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Screen\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.DashboardVersion.DashboardVersion_dashboardId_number_key",
+    "label": "Add unique constraint on \"DashboardVersion\" (dashboardId, number)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "DashboardVersion_dashboardId_number_key",
+        "table": "DashboardVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"DashboardVersion_dashboardId_number_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "DashboardVersion_dashboardId_number_key",
+          "public",
+          "\"public\".\"DashboardVersion\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"DashboardVersion_dashboardId_number_key\" on \"DashboardVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"DashboardVersion_dashboardId_number_key\"",
+        "sql": "ALTER TABLE \"public\".\"DashboardVersion\" ADD CONSTRAINT \"DashboardVersion_dashboardId_number_key\" UNIQUE (\"dashboardId\", \"number\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"DashboardVersion_dashboardId_number_key\" exists on (dashboardId, number)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "DashboardVersion_dashboardId_number_key",
+          "public",
+          "\"public\".\"DashboardVersion\"",
+          "u",
+          "[\"dashboardId\",\"number\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Dataset.Dataset_pushHash_key",
+    "label": "Add unique constraint on \"Dataset\" (pushHash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Dataset_pushHash_key",
+        "table": "Dataset"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Dataset_pushHash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Dataset_pushHash_key",
+          "public",
+          "\"public\".\"Dataset\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Dataset_pushHash_key\" on \"Dataset\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Dataset_pushHash_key\"",
+        "sql": "ALTER TABLE \"public\".\"Dataset\" ADD CONSTRAINT \"Dataset_pushHash_key\" UNIQUE (\"pushHash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Dataset_pushHash_key\" exists on (pushHash)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Dataset_pushHash_key",
+          "public",
+          "\"public\".\"Dataset\"",
+          "u",
+          "[\"pushHash\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Pairing.Pairing_tokenHash_key",
+    "label": "Add unique constraint on \"Pairing\" (tokenHash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Pairing_tokenHash_key",
+        "table": "Pairing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Pairing_tokenHash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Pairing_tokenHash_key",
+          "public",
+          "\"public\".\"Pairing\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Pairing_tokenHash_key\" on \"Pairing\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Pairing_tokenHash_key\"",
+        "sql": "ALTER TABLE \"public\".\"Pairing\" ADD CONSTRAINT \"Pairing_tokenHash_key\" UNIQUE (\"tokenHash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Pairing_tokenHash_key\" exists on (tokenHash)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Pairing_tokenHash_key",
+          "public",
+          "\"public\".\"Pairing\"",
+          "u",
+          "[\"tokenHash\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Screen.Screen_tokenHash_key",
+    "label": "Add unique constraint on \"Screen\" (tokenHash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Screen_tokenHash_key",
+        "table": "Screen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Screen_tokenHash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Screen_tokenHash_key",
+          "public",
+          "\"public\".\"Screen\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Screen_tokenHash_key\" on \"Screen\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Screen_tokenHash_key\"",
+        "sql": "ALTER TABLE \"public\".\"Screen\" ADD CONSTRAINT \"Screen_tokenHash_key\" UNIQUE (\"tokenHash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Screen_tokenHash_key\" exists on (tokenHash)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Screen_tokenHash_key",
+          "public",
+          "\"public\".\"Screen\"",
+          "u",
+          "[\"tokenHash\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Dashboard.Dashboard_orgId_idx_c5e5aabe",
+    "label": "Create index \"Dashboard_orgId_idx_c5e5aabe\" on \"Dashboard\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Dashboard_orgId_idx_c5e5aabe",
+        "table": "Dashboard"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Dashboard_orgId_idx_c5e5aabe\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Dashboard_orgId_idx_c5e5aabe\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Dashboard_orgId_idx_c5e5aabe\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Dashboard_orgId_idx_c5e5aabe\"",
+        "sql": "CREATE INDEX \"Dashboard_orgId_idx_c5e5aabe\" ON \"public\".\"Dashboard\" (\"orgId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Dashboard_orgId_idx_c5e5aabe\" exists on \"Dashboard\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Dashboard_orgId_idx_c5e5aabe\"",
+          "i",
+          "I",
+          "\"public\".\"Dashboard\"",
+          "btree",
+          "[\"orgId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DashboardVersion.DashboardVersion_dashboardId_idx_f61fdf92",
+    "label": "Create index \"DashboardVersion_dashboardId_idx_f61fdf92\" on \"DashboardVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DashboardVersion_dashboardId_idx_f61fdf92",
+        "table": "DashboardVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DashboardVersion_dashboardId_idx_f61fdf92\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"DashboardVersion_dashboardId_idx_f61fdf92\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DashboardVersion_dashboardId_idx_f61fdf92\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DashboardVersion_dashboardId_idx_f61fdf92\"",
+        "sql": "CREATE INDEX \"DashboardVersion_dashboardId_idx_f61fdf92\" ON \"public\".\"DashboardVersion\" (\"dashboardId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DashboardVersion_dashboardId_idx_f61fdf92\" exists on \"DashboardVersion\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DashboardVersion_dashboardId_idx_f61fdf92\"",
+          "i",
+          "I",
+          "\"public\".\"DashboardVersion\"",
+          "btree",
+          "[\"dashboardId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Dataset.Dataset_nextRefreshAt_idx_d8def5ac",
+    "label": "Create index \"Dataset_nextRefreshAt_idx_d8def5ac\" on \"Dataset\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Dataset_nextRefreshAt_idx_d8def5ac",
+        "table": "Dataset"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Dataset_nextRefreshAt_idx_d8def5ac\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Dataset_nextRefreshAt_idx_d8def5ac\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Dataset_nextRefreshAt_idx_d8def5ac\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Dataset_nextRefreshAt_idx_d8def5ac\"",
+        "sql": "CREATE INDEX \"Dataset_nextRefreshAt_idx_d8def5ac\" ON \"public\".\"Dataset\" (\"nextRefreshAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Dataset_nextRefreshAt_idx_d8def5ac\" exists on \"Dataset\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Dataset_nextRefreshAt_idx_d8def5ac\"",
+          "i",
+          "I",
+          "\"public\".\"Dataset\"",
+          "btree",
+          "[\"nextRefreshAt\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Dataset.Dataset_orgId_idx_c5e5aabe",
+    "label": "Create index \"Dataset_orgId_idx_c5e5aabe\" on \"Dataset\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Dataset_orgId_idx_c5e5aabe",
+        "table": "Dataset"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Dataset_orgId_idx_c5e5aabe\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Dataset_orgId_idx_c5e5aabe\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Dataset_orgId_idx_c5e5aabe\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Dataset_orgId_idx_c5e5aabe\"",
+        "sql": "CREATE INDEX \"Dataset_orgId_idx_c5e5aabe\" ON \"public\".\"Dataset\" (\"orgId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Dataset_orgId_idx_c5e5aabe\" exists on \"Dataset\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Dataset_orgId_idx_c5e5aabe\"",
+          "i",
+          "I",
+          "\"public\".\"Dataset\"",
+          "btree",
+          "[\"orgId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Pairing.Pairing_expiresAt_idx_6b6b8c10",
+    "label": "Create index \"Pairing_expiresAt_idx_6b6b8c10\" on \"Pairing\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Pairing_expiresAt_idx_6b6b8c10",
+        "table": "Pairing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Pairing_expiresAt_idx_6b6b8c10\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Pairing_expiresAt_idx_6b6b8c10\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Pairing_expiresAt_idx_6b6b8c10\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Pairing_expiresAt_idx_6b6b8c10\"",
+        "sql": "CREATE INDEX \"Pairing_expiresAt_idx_6b6b8c10\" ON \"public\".\"Pairing\" (\"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Pairing_expiresAt_idx_6b6b8c10\" exists on \"Pairing\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Pairing_expiresAt_idx_6b6b8c10\"",
+          "i",
+          "I",
+          "\"public\".\"Pairing\"",
+          "btree",
+          "[\"expiresAt\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Screen.Screen_dashboardId_idx_f61fdf92",
+    "label": "Create index \"Screen_dashboardId_idx_f61fdf92\" on \"Screen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Screen_dashboardId_idx_f61fdf92",
+        "table": "Screen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Screen_dashboardId_idx_f61fdf92\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Screen_dashboardId_idx_f61fdf92\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Screen_dashboardId_idx_f61fdf92\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Screen_dashboardId_idx_f61fdf92\"",
+        "sql": "CREATE INDEX \"Screen_dashboardId_idx_f61fdf92\" ON \"public\".\"Screen\" (\"dashboardId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Screen_dashboardId_idx_f61fdf92\" exists on \"Screen\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Screen_dashboardId_idx_f61fdf92\"",
+          "i",
+          "I",
+          "\"public\".\"Screen\"",
+          "btree",
+          "[\"dashboardId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Screen.Screen_orgId_idx_c5e5aabe",
+    "label": "Create index \"Screen_orgId_idx_c5e5aabe\" on \"Screen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Screen_orgId_idx_c5e5aabe",
+        "table": "Screen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Screen_orgId_idx_c5e5aabe\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Screen_orgId_idx_c5e5aabe\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Screen_orgId_idx_c5e5aabe\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Screen_orgId_idx_c5e5aabe\"",
+        "sql": "CREATE INDEX \"Screen_orgId_idx_c5e5aabe\" ON \"public\".\"Screen\" (\"orgId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Screen_orgId_idx_c5e5aabe\" exists on \"Screen\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Screen_orgId_idx_c5e5aabe\"",
+          "i",
+          "I",
+          "\"public\".\"Screen\"",
+          "btree",
+          "[\"orgId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.DashboardVersion.DashboardVersion_dashboardId_fkey",
+    "label": "Add foreign key \"DashboardVersion_dashboardId_fkey\" on \"DashboardVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "DashboardVersion_dashboardId_fkey",
+        "table": "DashboardVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"DashboardVersion_dashboardId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "DashboardVersion_dashboardId_fkey",
+          "public",
+          "\"public\".\"DashboardVersion\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"DashboardVersion_dashboardId_fkey\" on \"DashboardVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"DashboardVersion_dashboardId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"DashboardVersion\"\nADD CONSTRAINT \"DashboardVersion_dashboardId_fkey\"\nFOREIGN KEY (\"dashboardId\")\nREFERENCES \"public\".\"Dashboard\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"DashboardVersion_dashboardId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "DashboardVersion_dashboardId_fkey",
+          "public",
+          "\"public\".\"DashboardVersion\"",
+          "f",
+          "[\"dashboardId\"]",
+          "\"public\".\"Dashboard\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Screen.Screen_dashboardId_fkey",
+    "label": "Add foreign key \"Screen_dashboardId_fkey\" on \"Screen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Screen_dashboardId_fkey",
+        "table": "Screen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Screen_dashboardId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Screen_dashboardId_fkey",
+          "public",
+          "\"public\".\"Screen\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Screen_dashboardId_fkey\" on \"Screen\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Screen_dashboardId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Screen\"\nADD CONSTRAINT \"Screen_dashboardId_fkey\"\nFOREIGN KEY (\"dashboardId\")\nREFERENCES \"public\".\"Dashboard\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Screen_dashboardId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Screen_dashboardId_fkey",
+          "public",
+          "\"public\".\"Screen\"",
+          "f",
+          "[\"dashboardId\"]",
+          "\"public\".\"Dashboard\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]

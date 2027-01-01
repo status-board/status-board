@@ -1,0 +1,151 @@
+import { datasetOf, type ScreenState } from "@status-board/schema";
+import { hashToken, newCode, newToken } from "./crypto.ts";
+import type { Dashboards } from "./dashboards.ts";
+import type { Datasets } from "./datasets.ts";
+import { UserError } from "./errors.ts";
+import type { Db } from "./prisma/db.ts";
+
+const CODE_LIFETIME = 15 * 60_000;
+/** Screens ask every few seconds, and a write each time would add up. */
+const SEEN_EVERY = 30_000;
+const ONLINE_FOR = 90_000;
+
+export function createScreens(
+	db: Db,
+	dashboards: Dashboards,
+	datasets: Datasets,
+) {
+	const model = db.orm.public.Screen;
+	const pairings = db.orm.public.Pairing;
+
+	async function mustOwn(orgId: string, dashboardId: string | null) {
+		if (dashboardId && !(await dashboards.get(orgId, dashboardId))) {
+			throw new UserError("That dashboard no longer exists.");
+		}
+	}
+
+	const cleanName = (name: string) => {
+		const clean = name.trim().slice(0, 80);
+		if (!clean) throw new UserError("Give the screen a name.");
+		return clean;
+	};
+
+	/** The code a new screen shows. The same screen keeps its code until it expires. */
+	async function codeFor(tokenHash: string): Promise<string> {
+		const now = new Date();
+		const existing = await pairings.where({ tokenHash }).first();
+		if (existing && existing.expiresAt > now) return existing.code;
+		await pairings.where((p) => p.expiresAt.lte(now)).deleteAll();
+		const code = newCode();
+		await pairings.create({
+			code,
+			tokenHash,
+			expiresAt: new Date(now.getTime() + CODE_LIFETIME),
+		});
+		return code;
+	}
+
+	return {
+		async list(orgId: string) {
+			const rows = await model
+				.where({ orgId })
+				.orderBy((s) => s.createdAt.asc())
+				.all();
+			return rows.map(({ id, name, dashboardId, lastSeenAt }) => ({
+				id,
+				name,
+				dashboardId: dashboardId ?? undefined,
+				lastSeenAt: lastSeenAt ?? undefined,
+				online:
+					lastSeenAt !== null && Date.now() - lastSeenAt.getTime() < ONLINE_FOR,
+			}));
+		},
+
+		/** Adds the screen that is showing this code. */
+		async add(
+			orgId: string,
+			input: { code: string; name: string; dashboardId: string | null },
+		): Promise<string> {
+			const name = cleanName(input.name);
+			await mustOwn(orgId, input.dashboardId);
+			const code = input.code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+			return db.transaction(async (tx) => {
+				const pairing = await tx.orm.public.Pairing.where({ code })
+					.forUpdate()
+					.first();
+				if (!pairing || pairing.expiresAt <= new Date()) {
+					throw new UserError(
+						"No screen is showing that code. Check it, or reload the screen for a new one.",
+					);
+				}
+				await tx.orm.public.Pairing.where({ code }).deleteFirst();
+				const screen = await tx.orm.public.Screen.create({
+					orgId,
+					name,
+					dashboardId: input.dashboardId,
+					tokenHash: pairing.tokenHash,
+				});
+				return screen.id;
+			});
+		},
+
+		/** Adds a screen that opens with a link. Returns the token for the link. */
+		async addLink(
+			orgId: string,
+			input: { name: string; dashboardId: string | null },
+		): Promise<string> {
+			const name = cleanName(input.name);
+			await mustOwn(orgId, input.dashboardId);
+			const token = newToken();
+			await model.create({
+				orgId,
+				name,
+				dashboardId: input.dashboardId,
+				tokenHash: hashToken(token),
+			});
+			return token;
+		},
+
+		async update(
+			orgId: string,
+			id: string,
+			input: { name: string; dashboardId: string | null },
+		): Promise<void> {
+			const name = cleanName(input.name);
+			await mustOwn(orgId, input.dashboardId);
+			await model
+				.where({ orgId, id })
+				.updateFirst({ name, dashboardId: input.dashboardId });
+		},
+
+		/** The screen goes back to showing a code. */
+		async remove(orgId: string, id: string): Promise<void> {
+			await model.where({ orgId, id }).deleteFirst();
+		},
+
+		/** What the screen that holds this token should show now. */
+		async state(token: string): Promise<ScreenState> {
+			const tokenHash = hashToken(token);
+			const screen = await model.where({ tokenHash }).first();
+			if (!screen) return { state: "pairing", code: await codeFor(tokenHash) };
+
+			const { orgId, dashboardId, lastSeenAt } = screen;
+			const now = Date.now();
+			if (!lastSeenAt || now - lastSeenAt.getTime() > SEEN_EVERY) {
+				await model
+					.where({ id: screen.id })
+					.updateFirst({ lastSeenAt: new Date(now) });
+			}
+			const dashboard =
+				dashboardId && (await dashboards.published(orgId, dashboardId));
+			if (!dashboard) return { state: "empty", screen: screen.name };
+			const ids = new Set(
+				dashboard.widgets.map(datasetOf).filter((id) => id !== undefined),
+			);
+			const values = await datasets.values(orgId, [...ids]);
+			return { state: "showing", screen: screen.name, dashboard, ...values };
+		},
+	};
+}
+
+export type Screens = ReturnType<typeof createScreens>;

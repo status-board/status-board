@@ -6,7 +6,12 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": ["**", "!**/*.svg"]
+		"includes": [
+			"**",
+			"!**/*.svg",
+			"!packages/server/migrations",
+			"!packages/server/src/prisma/contract.*"
+		]
 	},
 	"formatter": {
 		"indentStyle": "tab"

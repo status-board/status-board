@@ -39,6 +39,10 @@ The Node.js dashboard framework published on npm as `status-board` is on the
 [`legacy`](https://github.com/status-board/status-board/tree/legacy) branch. It began as a fork of Atlassian's
 Atlasboard and is no longer maintained.
 
+## AI usage
+
+AI tools help write and review the code here. [AI_USAGE.md](AI_USAGE.md) explains how.
+
 ## License
 
 [MIT](LICENSE)

@@ -3,6 +3,7 @@
 This project incorporates AI-assisted tools to improve efficiency, consistency, and quality.
 
 AI is used for:
+
 - Generating commit messages, pull request descriptions, documentation, and README content.
 - Providing coding assistance for troubleshooting, optimization, or exploring alternative implementations.
 - Reviewing code changes, with feedback on:

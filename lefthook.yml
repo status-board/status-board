@@ -1,7 +1,7 @@
 pre-commit:
   commands:
     biome:
-      glob: "*.{js,mjs,ts,jsx,tsx,json,css}"
+      glob: "*.{js,mjs,ts,jsx,tsx,json,css,md}"
       run: pnpm exec biome check --write --no-errors-on-unmatched {staged_files}
       stage_fixed: true
 commit-msg:

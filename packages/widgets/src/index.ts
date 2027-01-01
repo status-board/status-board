@@ -1,2 +1,3 @@
 export { Board } from "./Board.tsx";
-export { color, font } from "./theme.ts";
+export { gridArea, screenUnit, widgetRect } from "./layout.ts";
+export { font, look } from "./theme.ts";

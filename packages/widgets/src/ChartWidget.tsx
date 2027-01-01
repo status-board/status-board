@@ -13,7 +13,7 @@ import {
 import { formatNumber, formatTick } from "./format.ts";
 import { Label } from "./Label.tsx";
 import { Note } from "./Note.tsx";
-import { color, seriesColors } from "./theme.ts";
+import { useLook } from "./theme.ts";
 
 type Props = {
 	data: Extract<WidgetData, { kind: "series" }>;
@@ -23,12 +23,11 @@ type Props = {
 	u: number;
 };
 
-const colorOf = (i: number) =>
-	seriesColors[i % seriesColors.length] ?? seriesColors[0];
-
 export function ChartWidget({ data, style, width, height, u }: Props) {
+	const look = useLook();
+	const colorOf = (i: number) => look.series[i] ?? look.series[0];
 	// A fourth color would be hard to tell from the first three.
-	const series = data.series.slice(0, seriesColors.length);
+	const series = data.series.slice(0, look.series.length);
 	const hidden = data.series.length - series.length;
 	const legend = data.series.length > 1;
 
@@ -117,7 +116,7 @@ export function ChartWidget({ data, style, width, height, u }: Props) {
 						x2={left + plotWidth}
 						y1={yAt(t)}
 						y2={yAt(t)}
-						stroke={t === 0 ? color.axis : color.grid}
+						stroke={t === 0 ? look.axis : look.grid}
 						strokeWidth={2 * u}
 					/>
 				))}
@@ -172,7 +171,7 @@ export function ChartWidget({ data, style, width, height, u }: Props) {
 								cy={yAt(y)}
 								r={9 * u}
 								fill={colorOf(i)}
-								stroke={color.surface}
+								stroke={look.surface}
 								strokeWidth={4 * u}
 							/>
 						),

@@ -3,7 +3,7 @@ import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { formatNumber } from "./format.ts";
 import { Label } from "./Label.tsx";
-import { color } from "./theme.ts";
+import { useLook } from "./theme.ts";
 
 type Props = {
 	data: Extract<WidgetData, { kind: "number" }>;
@@ -20,6 +20,7 @@ export function difference(value: number, previous: number): number {
 }
 
 export function NumberWidget({ data, width, height, u }: Props) {
+	const look = useLook();
 	const text = formatNumber(data.value) + (data.unit ?? "");
 	// Digits are about 0.62 of the font size wide.
 	const size = Math.min(width / (text.length * 0.62), height * 0.5, 180 * u);
@@ -43,7 +44,7 @@ export function NumberWidget({ data, width, height, u }: Props) {
 						>
 							<Path
 								d={change > 0 ? "M10 0L20 18H0Z" : "M10 18L0 0H20Z"}
-								fill={color.textMuted}
+								fill={look.textMuted}
 							/>
 						</Svg>
 					)}

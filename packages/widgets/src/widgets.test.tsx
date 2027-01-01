@@ -1,7 +1,9 @@
 import { dashboard, type WidgetData } from "@status-board/schema";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { agenda } from "./agenda.ts";
 import { Board } from "./Board.tsx";
+import { clockText } from "./ClockWidget.tsx";
 import {
 	alignSeries,
 	axisTicks,
@@ -10,11 +12,13 @@ import {
 	linePath,
 	lonePoints,
 } from "./chart.ts";
+import { countLines, fitText } from "./fitText.ts";
 import { formatNumber, formatTick } from "./format.ts";
 import { boardArea, screenUnit, widgetRect } from "./layout.ts";
 import { difference } from "./NumberWidget.tsx";
+import { byUrgency } from "./StatusWidget.tsx";
 import { sampleDashboard, sampleData } from "./sample.ts";
-import { visibleRows } from "./TableWidget.tsx";
+import { visibleRows } from "./visibleRows.ts";
 
 describe("layout", () => {
 	const grid = { columns: 3, rows: 2 };
@@ -209,9 +213,17 @@ describe("Board", () => {
 	});
 
 	it("says when it can't draw a widget", () => {
-		expect(render([{ id: "a", type: "clock", position: at }])).toContain(
-			"show this widget yet",
+		// A newer server can send a widget that this screen has never heard of.
+		const newer = { ...sampleDashboard.widgets[0], type: "hologram" } as never;
+		const html = renderToStaticMarkup(
+			<Board
+				dashboard={{ ...sampleDashboard, widgets: [newer] }}
+				data={{}}
+				width={1920}
+				height={1080}
+			/>,
 		);
+		expect(html).toContain("show this widget yet");
 	});
 
 	it("draws an empty series and a single point", () => {
@@ -278,4 +290,131 @@ describe("Board", () => {
 			small("chart", { kind: "series", series: [{ name: "A", points }] }),
 		).toContain("Too small for a chart");
 	});
+});
+
+describe("agenda", () => {
+	// 10 pm on Friday in New York, which is already Saturday in UTC.
+	const now = Date.parse("2027-01-02T03:00:00Z");
+	const event = (
+		title: string,
+		start: string,
+		end?: string,
+		allDay = false,
+	) => ({
+		title,
+		start,
+		...(end && { end }),
+		allDay,
+	});
+	const text = (events: Parameters<typeof agenda>[0]) =>
+		agenda(events, now).map((r) =>
+			r.type === "day" ? r.label : `${r.time} ${r.title}`,
+		);
+
+	it("uses the days of the screen's own time zone", () => {
+		expect(
+			text([
+				event("Standup", "2027-01-02T14:30:00Z"),
+				event("Late call", "2027-01-02T04:00:00Z"),
+			]),
+		).toEqual(["Today", "11:00 PM Late call", "Tomorrow", "09:30 AM Standup"]);
+	});
+
+	it("keeps an all-day event on its own date", () => {
+		const day = (d: string) => `${d}T00:00:00Z`;
+		expect(
+			text([
+				event("Holiday", day("2027-01-01"), day("2027-01-02"), true),
+				event("Over", day("2026-12-31"), day("2027-01-01"), true),
+			]),
+		).toEqual(["Today", "All day Holiday"]);
+	});
+
+	it("leaves out what has finished and keeps what is still going on", () => {
+		expect(
+			text([
+				event("Done", "2027-01-02T01:00:00Z", "2027-01-02T02:00:00Z"),
+				event("Release", "2026-12-31T15:00:00Z", "2027-01-02T20:00:00Z"),
+			]),
+		).toEqual(["Today", "Now Release"]);
+	});
+});
+
+describe("text", () => {
+	it("wraps at spaces and breaks words that are too long", () => {
+		expect(countLines("one two three", 7)).toBe(2);
+		expect(countLines("one\n\ntwo", 20)).toBe(3);
+		expect(countLines("abcdefghij", 4)).toBe(3);
+	});
+
+	it("gets smaller as the text gets longer, and cuts off at the end", () => {
+		const short = fitText("Ship it", 800, 400);
+		const long = fitText("Ship it ".repeat(30), 800, 400);
+		const endless = fitText("Ship it ".repeat(900), 800, 400);
+		expect(short.size).toBeGreaterThan(long.size);
+		for (const fit of [short, long, endless]) {
+			expect(fit.lines * fit.lineHeight).toBeLessThanOrEqual(400);
+		}
+	});
+});
+
+it("shows the clock in the chosen time zone", () => {
+	const now = Date.parse("2027-01-02T03:05:00Z");
+	const clock = { showDate: true, timeZone: "Asia/Tokyo" };
+	expect(clockText({ ...clock, hours: "24" }, now)).toEqual({
+		time: "12:05",
+		date: "Saturday, January 2",
+	});
+	expect(
+		clockText({ hours: "12", showDate: true, timeZone: undefined }, now).time,
+	).toMatch(/^10:05\sPM$/);
+	expect(
+		clockText({ ...clock, timeZone: "UTC", hours: "24" }, now - 3 * 3_600_000)
+			.time,
+	).toBe("00:05");
+});
+
+it("lists problems first", () => {
+	const items = (["ok", "unknown", "down", "warning"] as const).map(
+		(state) => ({ name: state, state }),
+	);
+	expect(byUrgency(items).map((i) => i.state)).toEqual([
+		"down",
+		"warning",
+		"unknown",
+		"ok",
+	]);
+});
+
+it("says so when data is old, but only if there is any", () => {
+	const html = (data: Record<string, WidgetData>) =>
+		renderToStaticMarkup(
+			<Board
+				dashboard={sampleDashboard}
+				data={data}
+				stale={{ prs: "2027-01-01T15:00:00Z" }}
+				width={1920}
+				height={1080}
+			/>,
+		);
+	expect(html(sampleData(20)).match(/Last updated/g)).toHaveLength(1);
+	expect(html({})).not.toContain("Last updated");
+});
+
+it("uses the dashboard's theme", () => {
+	const html = renderToStaticMarkup(
+		<Board
+			dashboard={{
+				...sampleDashboard,
+				showName: false,
+				theme: { preset: "day", colors: {}, corners: "square" },
+			}}
+			data={sampleData(20)}
+			width={1920}
+			height={1080}
+		/>,
+	);
+	expect(html).toContain("rgba(227,232,237,1.00)");
+	expect(html).toContain("#1f6fd0");
+	expect(html).not.toContain("Engineering (sample data)");
 });

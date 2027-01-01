@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { dashboard, widgetData } from "./index.ts";
+import {
+	contrast,
+	dashboard,
+	freePosition,
+	PRESET_NAMES,
+	palette,
+	publishProblems,
+	secrets,
+	source,
+	theme,
+	themeProblems,
+	widgetData,
+} from "./index.ts";
 
 const at = (x: number, y: number, w = 1, h = 1) => ({ x, y, w, h });
 const clock = (id: string, position = at(0, 0)) => ({
@@ -52,8 +64,8 @@ describe("dashboard", () => {
 
 	it.each([
 		[
-			"a data widget without a dataset",
-			{ id: "a", type: "number", position: at(0, 0) },
+			"a data widget with an empty dataset id",
+			{ id: "a", type: "number", datasetId: "", position: at(0, 0) },
 		],
 		["an unknown time zone", { ...clock("a"), timeZone: "Mars/Olympus" }],
 		[
@@ -99,5 +111,90 @@ describe("widget data", () => {
 				rows: [["api"]],
 			}).success,
 		).toBe(false);
+	});
+});
+
+describe("publishing", () => {
+	it("lists what each unfinished widget still needs", () => {
+		const draft = dashboard.parse({
+			...board(
+				{ id: "a", type: "number", position: at(0, 0) },
+				{ id: "b", type: "image", position: at(1, 0) },
+				{ id: "c", type: "text", text: " ", position: at(2, 0) },
+				{ id: "d", type: "chart", datasetId: "x", position: at(3, 0) },
+				clock("e", at(0, 1)),
+			),
+		});
+		expect(publishProblems(draft).map((p) => p.widgetId)).toEqual([
+			"a",
+			"b",
+			"c",
+		]);
+	});
+});
+
+describe("freePosition", () => {
+	const draft = dashboard.parse(board(clock("a", at(0, 0, 3, 1))));
+
+	it("finds the first gap that is big enough", () => {
+		expect(freePosition(draft, 1, 1)).toEqual(at(3, 0));
+		expect(freePosition(draft, 2, 1)).toEqual(at(0, 1, 2, 1));
+	});
+
+	it("finds nothing when nothing fits", () => {
+		expect(freePosition(draft, 2, 2)).toBeUndefined();
+	});
+});
+
+describe("theme", () => {
+	it.each(PRESET_NAMES)("%s is easy to read", (preset) => {
+		const t = theme.parse({ preset });
+		const p = palette(t);
+		expect(themeProblems(t)).toEqual([]);
+		expect(contrast(p.textMuted, p.surface)).toBeGreaterThanOrEqual(4.5);
+		for (const c of Object.values(p.status)) {
+			expect(contrast(c, p.surface)).toBeGreaterThanOrEqual(3);
+		}
+	});
+
+	it("switches the other colors when the widgets become light", () => {
+		const p = palette(
+			theme.parse({ colors: { surface: "#FFFFFF", text: "#111111" } }),
+		);
+		expect(p.surface).toBe("#ffffff");
+		expect(p.series[0]).toBe("#1f6fd0");
+	});
+
+	it("says which colors can't be read", () => {
+		const t = theme.parse({
+			colors: { text: "#1b2530", accent: "#1a2633" },
+		});
+		expect(themeProblems(t)).toHaveLength(3);
+	});
+
+	it("rejects anything that isn't a plain color", () => {
+		expect(
+			theme.safeParse({ colors: { page: "red;position:fixed" } }).success,
+		).toBe(false);
+	});
+});
+
+describe("source", () => {
+	it.each([
+		["a file address", { type: "calendar", url: "file:///etc/passwd" }],
+		[
+			"a repository with a path in it",
+			{ type: "github", repo: "a/b/../../user", show: "issues" },
+		],
+		["an uptime check without sites", { type: "uptime", sites: [] }],
+	])("rejects %s", (_, input) => {
+		expect(source.safeParse(input).success).toBe(false);
+	});
+
+	it("rejects secrets that would add another header", () => {
+		expect(secrets.safeParse({ "X-Key": "a\r\nHost: b" }).success).toBe(false);
+		expect(secrets.safeParse({ Authorization: "Bearer abc" }).success).toBe(
+			true,
+		);
 	});
 });

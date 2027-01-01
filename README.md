@@ -1,3 +1,7 @@
+> [!WARNING]
+> This is the old version of Status Board, and it is no longer maintained. Status Board is being rebuilt on the
+> [`main`](https://github.com/status-board/status-board) branch.
+
 <div align="center">
   <a href="https://github.com/jameswlane/status-board">
     <img src="https://github.com/jameswlane/status-board-logo/raw/master/status-board-logo.png">
@@ -104,3 +108,8 @@ Thanks goes to these wonderful people ([emoji key](https://github.com/kentcdodds
 
 This project follows the [all-contributors](https://github.com/kentcdodds/all-contributors) specification. Contributions of any kind welcome!
 
+## Third-party code
+
+Parts of this repository come from [Atlasboard](https://bitbucket.org/atlassian/atlasboard), Copyright 2013 Atlassian,
+licensed under the Apache License 2.0. Many of those files have been changed since they were copied. The full license is
+in [LICENSE-ATLASBOARD](LICENSE-ATLASBOARD). Everything else is under the license in [LICENSE](LICENSE).

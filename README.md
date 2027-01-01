@@ -41,7 +41,7 @@ Atlasboard and is no longer maintained.
 
 ## AI usage
 
-AI tools help write and review the code here. [AI_USAGE.md](AI_USAGE.md) explains how.
+See [AI_USAGE.md](AI_USAGE.md).
 
 ## License
 

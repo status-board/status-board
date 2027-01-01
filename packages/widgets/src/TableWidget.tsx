@@ -2,6 +2,7 @@ import type { WidgetData } from "@status-board/schema";
 import { View } from "react-native";
 import { formatNumber } from "./format.ts";
 import { Label } from "./Label.tsx";
+import { Note } from "./Note.tsx";
 import { color } from "./theme.ts";
 
 type Props = {
@@ -19,6 +20,9 @@ export function TableWidget({ data, height, u }: Props) {
 	const rowHeight = 60 * u;
 	const fit = Math.floor(height / rowHeight) - 1;
 	const shown = visibleRows(data.rows.length, fit);
+	if (fit < 0 || (shown === 0 && data.rows.length > 0)) {
+		return <Note u={u}>Too small for a table</Note>;
+	}
 	const numeric = data.columns.map(
 		(_, c) =>
 			data.rows.some((r) => typeof r[c] === "number") &&

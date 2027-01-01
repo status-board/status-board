@@ -9,6 +9,7 @@ import { View } from "react-native";
 import { ChartWidget } from "./ChartWidget.tsx";
 import { Label } from "./Label.tsx";
 import { boardArea, HEADER, screenUnit, widgetRect } from "./layout.ts";
+import { Note } from "./Note.tsx";
 import { NumberWidget } from "./NumberWidget.tsx";
 import { TableWidget } from "./TableWidget.tsx";
 import { color } from "./theme.ts";
@@ -115,14 +116,4 @@ function Content({ widget, data, ...size }: Omit<CardProps, "x" | "y">) {
 		return <TableWidget data={data} height={size.height} u={size.u} />;
 	}
 	return <Note u={size.u}>This screen can't show this widget yet</Note>;
-}
-
-function Note({ u, children }: { u: number; children: string }) {
-	return (
-		<View style={{ flex: 1, justifyContent: "center" }}>
-			<Label muted size={30 * u}>
-				{children}
-			</Label>
-		</View>
-	);
 }

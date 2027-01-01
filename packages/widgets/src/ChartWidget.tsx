@@ -2,14 +2,17 @@ import type { WidgetData } from "@status-board/schema";
 import { View } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import {
+	alignSeries,
 	axisTicks,
 	barPath,
 	labelIndexes,
 	linePath,
+	lonePoints,
 	seriesValues,
 } from "./chart.ts";
 import { formatNumber, formatTick } from "./format.ts";
 import { Label } from "./Label.tsx";
+import { Note } from "./Note.tsx";
 import { color, seriesColors } from "./theme.ts";
 
 type Props = {
@@ -37,17 +40,18 @@ export function ChartWidget({ data, style, width, height, u }: Props) {
 	const plotWidth = width - left - right;
 	const plotHeight = height - top - line - 14 * u;
 
+	if (plotWidth < 100 * u || plotHeight < 50 * u) {
+		return <Note u={u}>Too small for a chart</Note>;
+	}
+
 	const ticks = axisTicks(seriesValues(series));
 	const low = ticks[0] ?? 0;
 	const high = ticks[ticks.length - 1] ?? 1;
+	const step = (ticks[1] ?? 1) - low;
 	const yAt = (v: number) =>
 		top + plotHeight - ((v - low) / (high - low)) * plotHeight;
 
-	const labels = series.reduce<string[]>(
-		(longest, s) =>
-			s.points.length > longest.length ? s.points.map((p) => p.x) : longest,
-		[],
-	);
+	const { labels, values } = alignSeries(series);
 	const count = labels.length;
 	const slot = plotWidth / Math.max(1, count);
 	const xAt = (i: number) =>
@@ -55,11 +59,17 @@ export function ChartWidget({ data, style, width, height, u }: Props) {
 			? left + slot * (i + 0.5)
 			: left + (count > 1 ? (i / (count - 1)) * plotWidth : plotWidth / 2);
 
-	const barGap = 4 * u;
-	const barWidth = Math.min(
-		48 * u,
-		(slot * 0.7 - barGap * (series.length - 1)) / series.length,
-	);
+	// The last reading, unless it's missing.
+	const ends = values.map((v) => {
+		let at = v.length - 1;
+		while (at > 0 && v[at] === undefined) at--;
+		return { at, y: v[at] ?? null };
+	});
+
+	// With many bars there is less room, so the gaps shrink too.
+	const share = (slot * 0.7) / series.length;
+	const barGap = Math.min(4 * u, share / 3);
+	const barWidth = Math.min(48 * u, share - barGap);
 	const groupWidth = barWidth * series.length + barGap * (series.length - 1);
 	const labelWidth = 140 * u;
 
@@ -115,7 +125,7 @@ export function ChartWidget({ data, style, width, height, u }: Props) {
 					? series.map((s, i) => (
 							<Path
 								key={s.name}
-								d={linePath(s.points, xAt, yAt)}
+								d={linePath(values[i] ?? [], xAt, yAt)}
 								fill="none"
 								stroke={colorOf(i)}
 								strokeWidth={5 * u}
@@ -123,9 +133,9 @@ export function ChartWidget({ data, style, width, height, u }: Props) {
 								strokeLinejoin="round"
 							/>
 						))
-					: series.map((s, i) =>
-							s.points.map((p, j) =>
-								p.y === null || p.y === 0 ? null : (
+					: values.map((list, i) =>
+							list.map((y, j) =>
+								!y ? null : (
 									<Path
 										// biome-ignore lint/suspicious/noArrayIndexKey: labels can repeat, and a bar is its position.
 										key={j}
@@ -133,7 +143,7 @@ export function ChartWidget({ data, style, width, height, u }: Props) {
 											xAt(j) - groupWidth / 2 + i * (barWidth + barGap),
 											barWidth,
 											yAt(0),
-											yAt(p.y),
+											yAt(y),
 											8 * u,
 										)}
 										fill={colorOf(i)}
@@ -142,21 +152,31 @@ export function ChartWidget({ data, style, width, height, u }: Props) {
 							),
 						)}
 				{style === "line" &&
-					series.map((s, i) => {
-						const last = s.points.length - 1;
-						const y = s.points[last]?.y;
-						return y === undefined || y === null ? null : (
+					series.map((s, i) =>
+						lonePoints(values[i] ?? []).map((j) => (
 							<Circle
-								key={s.name}
-								cx={xAt(last)}
+								key={`${s.name} ${j}`}
+								cx={xAt(j)}
+								cy={yAt(values[i]?.[j] ?? 0)}
+								r={5 * u}
+								fill={colorOf(i)}
+							/>
+						)),
+					)}
+				{style === "line" &&
+					ends.map(({ at, y }, i) =>
+						y === null ? null : (
+							<Circle
+								key={series[i]?.name}
+								cx={xAt(at)}
 								cy={yAt(y)}
 								r={9 * u}
 								fill={colorOf(i)}
 								stroke={color.surface}
 								strokeWidth={4 * u}
 							/>
-						);
-					})}
+						),
+					)}
 			</Svg>
 			{ticks.map((t) => (
 				<Label
@@ -171,7 +191,7 @@ export function ChartWidget({ data, style, width, height, u }: Props) {
 						textAlign: "right",
 					}}
 				>
-					{formatTick(t)}
+					{formatTick(t, step)}
 				</Label>
 			))}
 			{labelIndexes(count, Math.floor(plotWidth / labelWidth)).map((i) => (
@@ -193,24 +213,22 @@ export function ChartWidget({ data, style, width, height, u }: Props) {
 			{/* With more lines the values can land on each other, so the legend and axis do the work. */}
 			{style === "line" &&
 				series.length === 1 &&
-				series.map((s) => {
-					const last = s.points.length - 1;
-					const y = s.points[last]?.y;
-					return y === undefined || y === null ? null : (
+				ends.map(({ at, y }) =>
+					y === null ? null : (
 						<Label
-							key={s.name}
+							key={at}
 							strong
 							size={30 * u}
 							style={{
 								position: "absolute",
-								left: xAt(last) + 20 * u,
+								left: xAt(at) + 20 * u,
 								top: yAt(y) - 19 * u,
 							}}
 						>
 							{formatNumber(y)}
 						</Label>
-					);
-				})}
+					),
+				)}
 		</View>
 	);
 }

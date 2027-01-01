@@ -2,9 +2,17 @@ import { dashboard, type WidgetData } from "@status-board/schema";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Board } from "./Board.tsx";
-import { axisTicks, barPath, labelIndexes, linePath } from "./chart.ts";
+import {
+	alignSeries,
+	axisTicks,
+	barPath,
+	labelIndexes,
+	linePath,
+	lonePoints,
+} from "./chart.ts";
 import { formatNumber, formatTick } from "./format.ts";
 import { boardArea, screenUnit, widgetRect } from "./layout.ts";
+import { difference } from "./NumberWidget.tsx";
 import { sampleDashboard, sampleData } from "./sample.ts";
 import { visibleRows } from "./TableWidget.tsx";
 
@@ -55,15 +63,15 @@ describe("chart", () => {
 		expect(axisTicks(values)).toEqual(ticks);
 	});
 
-	it("leaves a gap where a value is missing", () => {
-		const points = [1, 2, null, 4, 5].map((y, i) => ({ x: `${i}`, y }));
+	it("leaves a gap for a missing value, but not for a label the series lacks", () => {
+		const values = [1, 2, null, 4, undefined, 6];
 		expect(
 			linePath(
-				points,
+				values,
 				(i) => i,
 				(v) => v,
 			),
-		).toBe("M0 1L1 2M3 4L4 5");
+		).toBe("M0 1L1 2M3 4L5 6");
 	});
 
 	it("draws bars above and below zero from the same baseline", () => {
@@ -78,14 +86,78 @@ describe("chart", () => {
 	});
 });
 
-it("formats numbers", () => {
-	expect(formatNumber(1234.567)).toBe("1,234.57");
-	expect([999, 12_500, -3_000_000, 2e9].map(formatTick)).toEqual([
-		"999",
-		"12.5K",
-		"-3M",
-		"2B",
-	]);
+describe("alignSeries", () => {
+	const series = (name: string, points: Record<string, number | null>) => ({
+		name,
+		points: Object.entries(points).map(([x, y]) => ({ x, y })),
+	});
+
+	it("keeps each reading under its own label", () => {
+		expect(
+			alignSeries([
+				series("A", { Mon: 1, Wed: 3 }),
+				series("B", { Tue: 5, Wed: null }),
+				series("C", { Wed: 7, Thu: 8 }),
+			]),
+		).toEqual({
+			labels: ["Tue", "Mon", "Wed", "Thu"],
+			values: [
+				[undefined, 1, 3, undefined],
+				[5, undefined, null, undefined],
+				[undefined, undefined, 7, 8],
+			],
+		});
+		expect(
+			alignSeries([
+				series("A", { Mon: 1, Wed: 3 }),
+				series("B", { Mon: 4, Tue: 5, Wed: 6 }),
+			]).labels,
+		).toEqual(["Mon", "Tue", "Wed"]);
+	});
+
+	it("keeps repeated labels when every series has the same ones", () => {
+		const points = ["M", "T", "W", "T"].map((x, y) => ({ x, y }));
+		expect(alignSeries([{ name: "A", points }])).toEqual({
+			labels: ["M", "T", "W", "T"],
+			values: [[0, 1, 2, 3]],
+		});
+	});
+});
+
+it("finds readings that a line can't show", () => {
+	expect(lonePoints([1, null, 2, null])).toEqual([0, 2]);
+	expect(lonePoints([1, undefined, 2, null, 0])).toEqual([4]);
+	expect(lonePoints([null, undefined])).toEqual([]);
+});
+
+it("handles more values than a function can take as arguments", () => {
+	expect(axisTicks(new Array(300_000).fill(4))).toEqual([0, 1, 2, 3, 4]);
+});
+
+describe("numbers", () => {
+	it("rounds, but never shows a small value as zero", () => {
+		expect([1234.567, 0, 0.004, -0.00012, 3e-9].map(formatNumber)).toEqual([
+			"1,234.57",
+			"0",
+			"0.004",
+			"-0.00012",
+			"3e-9",
+		]);
+	});
+
+	it.each([
+		[[12_500, 10_000], 500, ["12.5K", "10K"]],
+		[[-3_000_000, 2e9], 1e6, ["-3M", "2B"]],
+		[[0, 0.0005, 0.001, 0.0015], 0.0005, ["0", "0.0005", "0.001", "0.0015"]],
+		[[2e-7, 4e-7], 2e-7, ["2e-7", "4e-7"]],
+	])("tells the axis values %j apart", (values, step, labels) => {
+		expect(values.map((v) => formatTick(v, step))).toEqual(labels);
+	});
+
+	it("ignores rounding errors when comparing", () => {
+		expect(difference(0.1 + 0.2, 0.3)).toBe(0);
+		expect(formatNumber(difference(5.004, 5))).toBe("0.004");
+	});
 });
 
 it("keeps a line free to say how many rows are hidden", () => {
@@ -164,5 +236,46 @@ describe("Board", () => {
 		expect(render([{ ...number, type: "chart" }], { d })).toContain(
 			"2 more not shown",
 		);
+	});
+
+	it("keeps bars inside their space when there are many", () => {
+		const points = Array.from({ length: 365 }, (_, i) => ({ x: `${i}`, y: 5 }));
+		const series = ["A", "B", "C"].map((name) => ({ name, points }));
+		const html = render([{ ...number, type: "chart", style: "bar" }], {
+			d: { kind: "series", series },
+		});
+		const bars = [...html.matchAll(/d="M([\d.]+) [^"]*?H([\d.]+)Q([\d.]+)/g)]
+			.map(([, left, , right]) => [Number(left), Number(right)] as const)
+			.sort((a, b) => a[0] - b[0]);
+		expect(bars).toHaveLength(365 * 3);
+		bars.forEach(([left, right], i) => {
+			expect(right).toBeGreaterThan(left);
+			expect(left).toBeGreaterThanOrEqual(bars[i - 1]?.[1] ?? 0);
+		});
+	});
+
+	it("says when a table or chart has too little room", () => {
+		const small = (type: string, d: WidgetData) =>
+			renderToStaticMarkup(
+				<Board
+					dashboard={dashboard.parse({
+						formatVersion: 1,
+						name: "Test",
+						grid: { columns: 1, rows: 5 },
+						widgets: [{ ...number, type, title: "Small" }],
+					})}
+					data={{ d }}
+					width={1920}
+					height={1080}
+				/>,
+			);
+		const rows = [["a"], ["b"]];
+		expect(small("table", { kind: "table", columns: ["A"], rows })).toContain(
+			"Too small for a table",
+		);
+		const points = [{ x: "Mon", y: 1 }];
+		expect(
+			small("chart", { kind: "series", series: [{ name: "A", points }] }),
+		).toContain("Too small for a chart");
 	});
 });

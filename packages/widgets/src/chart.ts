@@ -5,8 +5,13 @@ export type Series = SeriesData["series"][number];
 
 /** Round axis values that cover the data and always include zero. */
 export function axisTicks(values: number[], count = 4): number[] {
-	const low = Math.min(0, ...values);
-	const high = Math.max(0, ...values);
+	let low = 0;
+	let high = 0;
+	// Math.min(...values) fails on very long lists.
+	for (const value of values) {
+		if (value < low) low = value;
+		if (value > high) high = value;
+	}
 	if (low === high) return [0, 1];
 	const rough = (high - low) / count;
 	const power = 10 ** Math.floor(Math.log10(rough));
@@ -24,17 +29,68 @@ export function seriesValues(series: Series[]): number[] {
 	);
 }
 
+/** Null is a missing reading. Undefined means the series has no such label. */
+type Value = number | null | undefined;
+
+/**
+ * Puts every series on the same labels. Series can have different ones, such as
+ * when one of them started later.
+ */
+export function alignSeries(series: Series[]): {
+	labels: string[];
+	values: Value[][];
+} {
+	const labels = series[0]?.points.map((p) => p.x) ?? [];
+	const same = series.every(
+		(s) =>
+			s.points.length === labels.length &&
+			s.points.every((p, i) => p.x === labels[i]),
+	);
+	if (same) {
+		return { labels, values: series.map((s) => s.points.map((p) => p.y)) };
+	}
+	const merged = [...new Set(labels)];
+	const known = new Set(merged);
+	for (const s of series.slice(1)) {
+		s.points.forEach(({ x }, i) => {
+			if (known.has(x)) return;
+			known.add(x);
+			const before = s.points[i - 1];
+			merged.splice(before ? merged.indexOf(before.x) + 1 : 0, 0, x);
+		});
+	}
+	return {
+		labels: merged,
+		values: series.map((s) => {
+			const byLabel = new Map(s.points.map((p) => [p.x, p.y]));
+			return merged.map((label) => byLabel.get(label));
+		}),
+	};
+}
+
+/** Readings with a gap on both sides. A line can't show them. */
+export function lonePoints(values: Value[]): number[] {
+	const present = values.flatMap((v, i) => (v === undefined ? [] : [i]));
+	return present.filter(
+		(at, n) =>
+			values[at] !== null &&
+			(values[present[n - 1] ?? -1] ?? null) === null &&
+			(values[present[n + 1] ?? -1] ?? null) === null,
+	);
+}
+
 const px = (n: number) => Math.round(n * 100) / 100;
 
 /** A missing value ends the line, and the next value starts a new one. */
 export function linePath(
-	points: Series["points"],
+	values: Value[],
 	xAt: (index: number) => number,
 	yAt: (value: number) => number,
 ): string {
 	let path = "";
 	let drawing = false;
-	points.forEach(({ y }, i) => {
+	values.forEach((y, i) => {
+		if (y === undefined) return;
 		if (y === null) {
 			drawing = false;
 			return;

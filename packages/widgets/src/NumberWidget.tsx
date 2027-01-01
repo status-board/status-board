@@ -12,12 +12,21 @@ type Props = {
 	u: number;
 };
 
+/** Subtracting decimals leaves tiny errors, which aren't a change. */
+export function difference(value: number, previous: number): number {
+	const change = value - previous;
+	const noise = 1e-9 * Math.max(Math.abs(value), Math.abs(previous));
+	return Math.abs(change) <= noise ? 0 : change;
+}
+
 export function NumberWidget({ data, width, height, u }: Props) {
 	const text = formatNumber(data.value) + (data.unit ?? "");
 	// Digits are about 0.62 of the font size wide.
 	const size = Math.min(width / (text.length * 0.62), height * 0.5, 180 * u);
 	const change =
-		data.previous === undefined ? undefined : data.value - data.previous;
+		data.previous === undefined
+			? undefined
+			: difference(data.value, data.previous);
 	return (
 		<View style={{ flex: 1, justifyContent: "center" }}>
 			<Label strong size={size}>

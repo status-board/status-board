@@ -1,0 +1,24 @@
+{
+	"name": "status-board",
+	"private": true,
+	"license": "MIT",
+	"scripts": {
+		"build": "turbo run build",
+		"dev": "turbo run dev",
+		"format": "biome check --write .",
+		"lint": "biome check .",
+		"prepare": "lefthook install || true",
+		"test": "turbo run test",
+		"typecheck": "turbo run typecheck"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.12",
+		"@commitlint/cli": "^21.3.0",
+		"@commitlint/config-conventional": "^21.3.0",
+		"turbo": "2.11.19"
+	},
+	"engines": {
+		"node": "26.x"
+	},
+	"packageManager": "pnpm@12.31.0"
+}

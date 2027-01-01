@@ -1,0 +1,19 @@
+{
+	"name": "@status-board/schema",
+	"version": "0.0.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"test": "vitest run",
+		"typecheck": "tsc"
+	},
+	"dependencies": {
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"typescript": "7.1.2",
+		"vitest": "5.1.2"
+	}
+}

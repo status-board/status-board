@@ -1,0 +1,15 @@
+node_modules/
+.turbo/
+.vercel/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+.DS_Store
+.idea/
+.vscode/
+*.pem
+
+# env files
+.env*
+!.env.example

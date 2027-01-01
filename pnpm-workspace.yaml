@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  "@tailwindcss/oxide": true
+  sharp: true
+# mise installs pnpm. Without this, pnpm adds itself to pnpm-lock.yaml.
+pmOnFail: ignore

@@ -1,0 +1,6 @@
+# The one place that sets tool versions. CI installs from here too.
+# package.json repeats the Node and pnpm versions; keep them the same.
+[tools]
+node = "26.15.1"
+pnpm = "12.31.0"
+lefthook = "2.3.3"

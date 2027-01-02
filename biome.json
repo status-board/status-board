@@ -48,6 +48,21 @@
 					}
 				}
 			}
+		},
+		{
+			"includes": ["packages/screen/**"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noReactNativeRawText": {
+							"level": "error",
+							"options": {
+								"skip": ["Message"]
+							}
+						}
+					}
+				}
+			}
 		}
 	]
 }

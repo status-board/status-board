@@ -6,8 +6,10 @@
 	"main": "index.ts",
 	"scripts": {
 		"dev": "expo start",
-		"build": "expo export --platform android",
+		"build": "expo export --platform android --platform ios",
 		"prebuild:tv": "EXPO_TV=1 expo prebuild --clean --no-install --platform android",
+		"prebuild:apple-tv": "EXPO_TV=1 expo prebuild --clean --no-install --platform ios && REACT_NATIVE_NODE_MODULES_DIR=\"$PWD/node_modules\" pod install --project-directory=ios",
+		"build:apple-tv": "EXPO_TV=1 xcodebuild build -quiet -workspace ios/StatusBoard.xcworkspace -scheme StatusBoard -configuration Release -destination 'generic/platform=tvOS Simulator' -derivedDataPath ios/build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO",
 		"test": "vitest run",
 		"typecheck": "tsc"
 	},

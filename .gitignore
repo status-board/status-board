@@ -20,6 +20,7 @@ coverage/
 # Expo writes these when it builds the TV app.
 apps/tv/android/
 apps/tv/ios/
+apps/tv/apple-tv.png*
 .expo/
 expo-env.d.ts
 

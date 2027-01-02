@@ -1,0 +1,33 @@
+{
+	"name": "@status-board/docs",
+	"version": "0.0.0",
+	"private": true,
+	"license": "MIT",
+	"scripts": {
+		"dev": "next dev --port 3003",
+		"build": "next build",
+		"start": "next start --port 3003",
+		"test": "vitest run",
+		"typecheck": "next typegen && tsc"
+	},
+	"dependencies": {
+		"@status-board/brand": "workspace:*",
+		"fumadocs-core": "17.0.9",
+		"fumadocs-mdx": "16.1.7",
+		"fumadocs-ui": "17.0.9",
+		"next": "16.5.3",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@status-board/schema": "workspace:*",
+		"@tailwindcss/postcss": "4.3.5",
+		"@types/mdx": "2.0.14",
+		"@types/node": "26.6.12",
+		"@types/react": "19.3.4",
+		"@types/react-dom": "19.3.0",
+		"tailwindcss": "4.3.5",
+		"typescript": "7.1.2",
+		"vitest": "5.1.2"
+	}
+}

@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+/* The colors of apps/app, under the names that Fumadocs uses. */
+@theme {
+	--font-sans: var(--font-exo), system-ui, sans-serif;
+	--color-fd-background: #f6f8f9;
+	--color-fd-foreground: #17202a;
+	--color-fd-muted: #e9edf1;
+	--color-fd-muted-foreground: #4f5d6a;
+	--color-fd-popover: #ffffff;
+	--color-fd-popover-foreground: #17202a;
+	--color-fd-card: #ffffff;
+	--color-fd-card-foreground: #17202a;
+	--color-fd-border: #c3cdd6;
+	--color-fd-primary: #005ca8;
+	--color-fd-primary-foreground: #ffffff;
+	--color-fd-secondary: #e9edf1;
+	--color-fd-secondary-foreground: #17202a;
+	--color-fd-accent: #dfe5ea;
+	--color-fd-accent-foreground: #17202a;
+	--color-fd-ring: #005ca8;
+}
+
+.dark {
+	--color-fd-background: #10161c;
+	--color-fd-foreground: #edf1f4;
+	--color-fd-muted: #19222b;
+	--color-fd-muted-foreground: #a5b2be;
+	--color-fd-popover: #19222b;
+	--color-fd-popover-foreground: #edf1f4;
+	--color-fd-card: #19222b;
+	--color-fd-card-foreground: #edf1f4;
+	--color-fd-border: #35434f;
+	--color-fd-primary: #6cb6f0;
+	--color-fd-primary-foreground: #0c1a26;
+	--color-fd-secondary: #19222b;
+	--color-fd-secondary-foreground: #edf1f4;
+	--color-fd-accent: #25313c;
+	--color-fd-accent-foreground: #edf1f4;
+	--color-fd-ring: #6cb6f0;
+}
+
+@layer base {
+	/* Names of settings are wider than a phone. */
+	h2,
+	h3 {
+		overflow-wrap: anywhere;
+	}
+	/* The explanation comes last. On a phone the table scrolls sideways. */
+	td:last-child:not(:empty) {
+		min-width: 12rem;
+	}
+}

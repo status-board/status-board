@@ -1,0 +1,29 @@
+---
+title: Site checks
+description: Check whether your sites answer, and how fast.
+---
+
+Status Board opens each address and shows the result in a status list. You can check up to 20 sites at once.
+
+## Set it up
+
+1. Under **Data**, choose **New data**, then **A status list** and **Site checks**.
+2. Type a name and an address for each site. Choose **Add a site** for more.
+3. Choose how often to **Refresh**, then **Try it** and **Save**.
+
+## What the states mean
+
+| State   | When                                                             | Next to the name   |
+| ------- | ---------------------------------------------------------------- | ------------------ |
+| OK      | The site answers within 3 seconds, without an error              | The time it took   |
+| Warning | The site answers, but takes longer than 3 seconds                | The time it took   |
+| Down    | The site answers with status 400 or higher                       | The status         |
+| Down    | The site doesn't answer within 15 seconds, or can't be reached   | No answer          |
+
+Status Board follows up to 5 redirects. If a site seems down, it checks once more right away, so that one lost connection doesn't
+look like an outage.
+
+The checks come from your Status Board server. They don't say whether people elsewhere can reach the site. They also don't send
+messages when something goes down.
+
+To check a site inside your own network, turn on [`STATUS_BOARD_ALLOW_PRIVATE_NETWORK`](/server/settings).

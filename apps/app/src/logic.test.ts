@@ -73,6 +73,16 @@ describe("editing", () => {
 		expect(dashboard.safeParse(two).success).toBe(true);
 	});
 
+	it("gives a new widget an id on a page without HTTPS", () => {
+		// What browsers leave out there.
+		vi.stubGlobal("crypto", {
+			getRandomValues: crypto.getRandomValues.bind(crypto),
+		});
+		const added = addWidget(board, "clock");
+		vi.unstubAllGlobals();
+		expect(added?.widgets.at(-1)?.id).toMatch(/^[0-9a-f]{32}$/);
+	});
+
 	it("knows how far the grid can shrink", () => {
 		expect(smallestGrid(board)).toEqual({ columns: 4, rows: 2 });
 		expect(smallestGrid({ ...board, widgets: [] })).toEqual({

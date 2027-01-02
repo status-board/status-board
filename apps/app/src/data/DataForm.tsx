@@ -689,7 +689,8 @@ function Push({
 					{`The free beta takes data up to ${perMinute} times a minute per team.`}
 				</p>
 			)}
-			{token && (
+			{/* Browsers only let a page copy over HTTPS. */}
+			{token && window.isSecureContext && (
 				<Button onClick={() => navigator.clipboard.writeText(command)}>
 					Copy
 				</Button>

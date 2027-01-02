@@ -1,0 +1,59 @@
+---
+title: How data works
+description: Where data can come from, how often it updates and what happens when it fails.
+---
+
+Under **Data** you say where something comes from, once. Any number of widgets and dashboards can then draw it.
+
+## Kinds and sources
+
+Each piece of data is of one kind, which decides [which widget](/widgets) can draw it.
+
+| In the app      | Name in the API | [JSON address](/data/json) | [Push](/data/push) | [Typed in](/data/typed) | Also from                     |
+| --------------- | --------------- | -------------------------- | ------------------ | ----------------------- | ----------------------------- |
+| A number        | `number`        | Yes                        | Yes                | Yes                     | [GitHub](/data/github)        |
+| A chart         | `series`        | Yes                        | Yes                | Yes                     |                               |
+| A table         | `table`         | Yes                        | Yes                | Yes                     |                               |
+| A status list   | `status`        | Yes                        | Yes                | Yes                     | [Site checks](/data/uptime), [GitHub](/data/github) |
+| Calendar events | `events`        | No                         | Yes                | No                      | [Calendar link](/data/calendar) |
+
+The kind can't be changed afterwards. Where it comes from can.
+
+## Add data
+
+Choose **Connect new data** in a widget's settings, or **New data** under **Data**. Choose **Try it** to fetch it once and see
+how it looks before you save.
+
+## How often it updates
+
+Status Board fetches data every 30 seconds, every minute, every 5 or 15 minutes, every hour or every 6 hours. It is 5 minutes
+unless you change it. Screens show new values within a few seconds.
+
+Data that you push shows up as soon as you send it. Typed data only changes when you change it.
+
+## When it fails
+
+- Widgets keep showing the last value.
+- Under **Data**, the reason is in red next to the name, such as "The site took too long to answer".
+- Status Board tries again, and waits twice as long after each failure, up to an hour.
+- When a value is older than about two refreshes, the widget says "Last updated" with the time.
+
+Pushed data is never marked as old, because Status Board doesn't know when to expect it.
+
+## Headers and tokens
+
+If an address needs a key, add it under **Headers**. For GitHub, use **Token**. Status Board encrypts them, never sends them to
+screens and never shows them again.
+
+They only go to the site you entered them for. If you change the address to another site, you have to enter them again. If a
+site redirects to another one, they aren't sent along.
+
+## Addresses in your own network
+
+Status Board normally refuses to fetch private addresses, such as `192.168.1.5` or `localhost`. Otherwise anyone with an
+account could use it to look around your network. If you trust them, turn on
+[`STATUS_BOARD_ALLOW_PRIVATE_NETWORK`](/server/settings).
+
+## Delete data
+
+Choose **Delete** on its page. You first have to remove it from every dashboard, and publish those.

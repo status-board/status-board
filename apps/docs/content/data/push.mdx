@@ -1,0 +1,187 @@
+---
+title: Push API
+description: Send data from a script or a service, with examples for every kind.
+---
+
+Use this for anything Status Board can't fetch itself: a sum from your database, the result of a nightly job or a sensor.
+
+## Get a token
+
+1. Under **Data**, choose **New data** and then what it is, such as **A number**.
+2. Choose **Sent to us**, give it a name and choose **Save**.
+3. Choose **Make a token**, and copy the command with the token in it. The token can't be shown again.
+
+Each token is for one piece of data, and can only write to it. To replace a token, choose **Replace the token**. The old one
+then stops working.
+
+## Send data
+
+Send a `POST` request to `/api/push` on your server, with the token in the `Authorization` header and JSON in the body. In the
+examples, replace the address and `YOUR_TOKEN` with yours.
+
+What you send replaces what was there. Screens show it within a few seconds.
+
+### Number
+
+```bash
+curl http://192.168.1.20:3000/api/push \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"value": 128, "previous": 114}'
+```
+
+| Field      | Type   |                                                                                     |
+| ---------- | ------ | ----------------------------------------------------------------------------------- |
+| `value`    | Number | Required                                                                            |
+| `previous` | Number | An earlier value to compare with                                                    |
+| `unit`     | Text   | Goes right after the number, such as `%`. Start it with a space if you want one |
+
+### Chart
+
+```bash
+curl http://192.168.1.20:3000/api/push \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "series": [
+      {
+        "name": "This week",
+        "points": [
+          {"x": "Mon", "y": 620},
+          {"x": "Tue", "y": 710},
+          {"x": "Wed", "y": null},
+          {"x": "Thu", "y": 940},
+          {"x": "Fri", "y": 1020}
+        ]
+      },
+      {
+        "name": "Last week",
+        "points": [
+          {"x": "Mon", "y": 540},
+          {"x": "Tue", "y": 600},
+          {"x": "Wed", "y": 655},
+          {"x": "Thu", "y": 720},
+          {"x": "Fri", "y": 810}
+        ]
+      }
+    ]
+  }'
+```
+
+| Field    | Type           |                                                                   |
+| -------- | -------------- | ----------------------------------------------------------------- |
+| `series` | List           | Required, with at least one. The widget draws the first three     |
+| `name`   | Text           | Required. Shown above the chart if there is more than one         |
+| `points` | List           | Required, in the order to draw them                               |
+| `x`      | Text           | Required. The label, shown as you send it                         |
+| `y`      | Number or null | Required. `null` leaves a gap                                     |
+
+### Table
+
+```bash
+curl http://192.168.1.20:3000/api/push \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "columns": ["Name", "Deals", "Value"],
+    "rows": [
+      ["Ada", 7, 18400],
+      ["Grace", 5, 12250],
+      ["Linus", 2, null]
+    ]
+  }'
+```
+
+| Field     | Type         |                                                                                           |
+| --------- | ------------ | ----------------------------------------------------------------------------------------- |
+| `columns` | List of text | Required, with at least one                                                               |
+| `rows`    | List of rows | Required. Each row is a list with one cell per column: text, a number, or `null` for none |
+
+### Status list
+
+```bash
+curl http://192.168.1.20:3000/api/push \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "items": [
+      {"name": "Website", "state": "ok", "detail": "84 ms"},
+      {"name": "Payments", "state": "warning", "detail": "Slow"},
+      {"name": "Email", "state": "down"}
+    ]
+  }'
+```
+
+| Field    | Type |                                                         |
+| -------- | ---- | ------------------------------------------------------- |
+| `items`  | List | Required                                                |
+| `name`   | Text | Required                                                |
+| `state`  | Text | Required. One of `ok`, `warning`, `down` or `unknown`   |
+| `detail` | Text | Shown instead of the state in words                     |
+
+### Calendar events
+
+```bash
+curl http://192.168.1.20:3000/api/push \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "events": [
+      {
+        "title": "Release 2.4",
+        "start": "2027-03-01T09:00:00+01:00",
+        "end": "2027-03-01T10:00:00+01:00"
+      },
+      {
+        "title": "Company day",
+        "start": "2027-03-05T00:00:00Z",
+        "end": "2027-03-06T00:00:00Z",
+        "allDay": true
+      }
+    ]
+  }'
+```
+
+| Field    | Type         |                                                                           |
+| -------- | ------------ | ------------------------------------------------------------------------- |
+| `events` | List         | Required. Use dates to come, because the widget leaves out past events    |
+| `title`  | Text         | Required                                                                  |
+| `start`  | Time         | Required                                                                  |
+| `end`    | Time         | Without one, the event is over as soon as it starts                       |
+| `allDay` | True or false | `false` unless you say so                                                |
+
+Write times as `2027-03-01T09:00:00Z`, with seconds and with `Z` or an offset such as `+01:00`. An all-day event only uses the
+date, and ends on the morning after its last day.
+
+## Answers
+
+Every answer is JSON with a `message`, such as `{"message":"Saved"}`.
+
+| Status | Message                                                 | What to do                                                                             |
+| ------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 200    | Saved                                                   |                                                                                        |
+| 400    | Send JSON.                                              | The body isn't valid JSON. Check the quotes                                            |
+| 401    | Send the token as: Authorization: Bearer …              | The header is missing, or the token doesn't start with `sb_push_`                      |
+| 401    | That token doesn't work. It may have been replaced.     | Make a new token                                                                       |
+| 413    | Send at most 256 KB.                                    | Send less, such as fewer points                                                        |
+| 422    | Where the problem is and what it is, such as `value: Invalid input: expected number, received string` | Compare what you send with the tables above |
+
+After any answer but 200, the widget keeps what it had.
+
+## Good to know
+
+- The body can be up to 256 KB.
+- You can add the kind, such as `"kind": "number"`, but you don't need to. If you do, it has to be the kind of this data.
+  The names are `number`, `series`, `table`, `status` and `events`.
+- Fields that Status Board doesn't know are ignored, so check your spelling if something doesn't show up.
+- If you change where the data comes from, its token stops working.
+
+## Send it on a schedule
+
+Put the request in a script, and let `cron` run it. This one sends how full the disk is:
+
+```bash
+#!/bin/sh
+used=$(df -P / | awk 'NR == 2 { print $5 + 0 }')
+curl http://192.168.1.20:3000/api/push --fail --silent --show-error --output /dev/null \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d "{\"value\": $used, \"unit\": \"%\"}"
+```
+
+With `--fail`, a refused request counts as an error, so `cron` can tell you about it. Keep the token out of files that others
+can read.

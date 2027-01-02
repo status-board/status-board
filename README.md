@@ -130,6 +130,7 @@ machine. The machine stays on all the time, because it also fetches the data. To
 | Path                                   | What it is                                                         |
 | -------------------------------------- | ------------------------------------------------------------------ |
 | [`apps/web`](apps/web)                 | The site at [status-board.io](https://status-board.io)             |
+| [`apps/docs`](apps/docs)               | The documentation, also for running your own server                |
 | [`apps/app`](apps/app)                 | Where you build dashboards, and the API                            |
 | [`apps/player`](apps/player)           | Shows a dashboard in a browser, back to Chromium 85 for older TVs  |
 | [`apps/tv`](apps/tv)                   | The app for Android TV and Apple TV                                |
@@ -152,7 +153,7 @@ docker compose -f compose.dev.yaml up --detach
 pnpm dev
 ```
 
-The app is then at http://localhost:3002 and the site at http://localhost:3000.
+The app is then at http://localhost:3002, the site at http://localhost:3000 and the docs at http://localhost:3003.
 
 | Command          | What it does                     |
 | ---------------- | -------------------------------- |

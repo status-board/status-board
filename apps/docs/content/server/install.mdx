@@ -1,0 +1,86 @@
+---
+title: Run your own server
+description: Start Status Board with Docker and make the first account.
+---
+
+You need a computer that stays on and that your screens can reach. Install these on it:
+
+- [Docker](https://docs.docker.com/get-docker/), with Docker Compose
+- [Git](https://git-scm.com/downloads)
+
+Status Board brings its own database. Nothing else has to be installed.
+
+## 1. Get the code
+
+```bash
+git clone https://github.com/status-board/status-board.git
+cd status-board
+```
+
+## 2. Add two settings
+
+Work out which address people and screens will use. In your own network, that is usually the IP address of this computer with
+port 3000. Put yours in the second line:
+
+```bash
+echo "STATUS_BOARD_SECRET=$(openssl rand -base64 32)" >> .env
+echo "STATUS_BOARD_URL=http://192.168.1.20:3000" >> .env
+```
+
+Do this once. The first line makes a secret that encrypts the keys and tokens you enter later, so
+[keep a copy of `.env`](/server/upkeep#back-up) somewhere safe.
+
+<Callout type="warn">
+	Use the exact address that people will open. With another one, signing in fails with "Invalid origin".
+</Callout>
+
+## 3. Start it
+
+```bash
+docker compose up --detach --build
+```
+
+The first time, this builds Status Board from the code, which takes a few minutes. It starts again by itself after a restart of
+the computer, if Docker does.
+
+## 4. Make the first account
+
+Open the address you chose. It says **Set up Status Board**. The first account runs the server, so make it right away. After
+that, people need [an invitation](/people#invite-someone).
+
+Now [make your first dashboard](/first-dashboard).
+
+## Put it on the internet
+
+Only do this if screens or people need it from outside your network. Status Board doesn't handle HTTPS itself, so put a reverse
+proxy in front of it. With [Caddy](https://caddyserver.com), this is the whole `Caddyfile`:
+
+```text
+status.example.com {
+	reverse_proxy localhost:3000
+}
+```
+
+1. Change `STATUS_BOARD_URL` in `.env` to the new address, such as `https://status.example.com`.
+2. Run `docker compose up --detach` to use it.
+3. Block port 3000 from the internet, so that nobody can go around the proxy.
+
+Another proxy works too. It has to set the `X-Forwarded-For` header, as Caddy does by itself. Status Board uses it to limit how
+often one address can try to sign in. Without it, everyone shares one limit.
+
+Status Board needs an address of its own, such as `status.example.com`. It doesn't work in a folder, such as
+`example.com/status`.
+
+## If it doesn't work
+
+See what the server says:
+
+```bash
+docker compose logs app
+```
+
+- **These settings are missing or wrong:** check the settings it names in `.env`, then run `docker compose up --detach`.
+- **Port is already allocated:** something else uses port 3000. Choose another with
+  [`STATUS_BOARD_PORT`](/server/settings), and change `STATUS_BOARD_URL` to match.
+- **A TV can't open the address:** try it on your phone, in the same network. If that fails too, a firewall on the server is
+  probably in the way.

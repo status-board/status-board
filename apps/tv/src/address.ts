@@ -1,5 +1,7 @@
 /** Where the hosted version is. */
 export const HOSTED = "https://app.status-board.io";
+/** Both stores want this in the app. A TV has no browser, so it is only text. */
+export const PRIVACY = "status-board.io/privacy";
 
 /** One part of an IPv4 address. Some systems read 010 as 8, so no leading zeros. */
 const BYTE = "(?:0|[1-9]\\d?|1\\d\\d|2[0-4]\\d|25[0-5])";

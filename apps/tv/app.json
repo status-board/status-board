@@ -2,27 +2,106 @@
 	"expo": {
 		"name": "Status Board",
 		"slug": "status-board",
-		"version": "0.0.0",
+		"version": "3.0.0",
 		"orientation": "landscape",
 		"userInterfaceStyle": "dark",
 		"backgroundColor": "#0d1319",
 		"android": {
-			"package": "io.statusboard.tv"
+			"package": "io.statusboard.tv",
+			"versionCode": 1,
+			"icon": "./images/android-icon.png",
+			"adaptiveIcon": {
+				"foregroundImage": "./images/android-icon-front.png",
+				"backgroundColor": "#005ba4"
+			},
+			"blockedPermissions": [
+				"android.permission.READ_EXTERNAL_STORAGE",
+				"android.permission.WRITE_EXTERNAL_STORAGE",
+				"android.permission.SYSTEM_ALERT_WINDOW",
+				"android.permission.VIBRATE",
+				"android.permission.USE_BIOMETRIC",
+				"android.permission.USE_FINGERPRINT"
+			]
 		},
 		"ios": {
 			"bundleIdentifier": "io.statusboard.tv",
+			"buildNumber": "1",
+			"config": {
+				"usesNonExemptEncryption": false
+			},
 			"infoPlist": {
 				"NSAppTransportSecurity": {
 					"NSAllowsArbitraryLoads": false,
 					"NSAllowsLocalNetworking": true
 				}
+			},
+			"privacyManifests": {
+				"NSPrivacyTracking": false,
+				"NSPrivacyTrackingDomains": [],
+				"NSPrivacyCollectedDataTypes": [
+					{
+						"NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeDeviceID",
+						"NSPrivacyCollectedDataTypeLinked": true,
+						"NSPrivacyCollectedDataTypeTracking": false,
+						"NSPrivacyCollectedDataTypePurposes": [
+							"NSPrivacyCollectedDataTypePurposeAppFunctionality"
+						]
+					}
+				],
+				"NSPrivacyAccessedAPITypes": []
 			}
 		},
 		"plugins": [
-			["@react-native-tvos/config-tv", { "isTV": true }],
+			[
+				"@react-native-tvos/config-tv",
+				{
+					"isTV": true,
+					"androidTVRequired": true,
+					"androidTVBanner": "./images/android-banner.png",
+					"appleTVImages": {
+						"iconSmallLayers": {
+							"front": "./images/apple-icon-front-400x240.png",
+							"back": "./images/apple-icon-back-400x240.png"
+						},
+						"iconSmall2xLayers": {
+							"front": "./images/apple-icon-front-800x480.png",
+							"back": "./images/apple-icon-back-800x480.png"
+						},
+						"iconLayers": {
+							"front": "./images/apple-icon-front-1280x768.png",
+							"back": "./images/apple-icon-back-1280x768.png"
+						},
+						"topShelf": "./images/apple-shelf-1920x720.png",
+						"topShelf2x": "./images/apple-shelf-3840x1440.png",
+						"topShelfWide": "./images/apple-shelf-2320x720.png",
+						"topShelfWide2x": "./images/apple-shelf-4640x1440.png"
+					}
+				}
+			],
 			"expo-font",
-			["expo-secure-store", { "faceIDPermission": false }],
-			["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+			[
+				"expo-splash-screen",
+				{
+					"image": "./images/start.png",
+					"imageWidth": 160,
+					"backgroundColor": "#0d1319"
+				}
+			],
+			[
+				"expo-secure-store",
+				{
+					"faceIDPermission": false
+				}
+			],
+			[
+				"expo-build-properties",
+				{
+					"android": {
+						"usesCleartextTraffic": true
+					}
+				}
+			],
+			"./plugins/podfile.js"
 		]
 	}
 }

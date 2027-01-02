@@ -1,3 +1,4 @@
+import { Drift } from "@status-board/screen";
 import { font, look, screenUnit } from "@status-board/widgets";
 import { type ReactNode, useEffect } from "react";
 import {
@@ -27,27 +28,28 @@ export function Page({
 }) {
 	const u = useUnit();
 	return (
-		<View
-			style={{
-				flex: 1,
-				padding: 120 * u,
-				gap: 32 * u,
-				justifyContent: "center",
-				alignItems: "flex-start",
-				backgroundColor: night.page,
-			}}
-		>
-			<Text
+		<Drift color={night.page}>
+			<View
 				style={{
-					fontFamily: font.semibold,
-					fontSize: 72 * u,
-					color: night.text,
+					flex: 1,
+					padding: 120 * u,
+					gap: 32 * u,
+					justifyContent: "center",
+					alignItems: "flex-start",
 				}}
 			>
-				{title}
-			</Text>
-			{children}
-		</View>
+				<Text
+					style={{
+						fontFamily: font.semibold,
+						fontSize: 72 * u,
+						color: night.text,
+					}}
+				>
+					{title}
+				</Text>
+				{children}
+			</View>
+		</Drift>
 	);
 }
 

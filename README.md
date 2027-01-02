@@ -213,7 +213,9 @@ cd android && ./gradlew :app:assembleRelease
 ```
 
 The app is then in `app/build/outputs/apk/release`. In an emulator, turn on hardware graphics, or it will look much
-slower than a real TV. To see sample data without a server, set `EXPO_PUBLIC_STEP=20` when you build.
+slower than a real TV. To see sample data without a server, set `EXPO_PUBLIC_STEP=20` when you build. That also holds the
+picture still. Otherwise it moves by one pixel a minute, in the browser player too, to protect the screen from burn-in.
+Gradle doesn't notice when you change that setting, so add `--rerun-tasks` to the build then.
 
 When it starts for the first time, the app asks for a server and then shows a code to type under Screens. Plain HTTP only
 works for addresses in your own network: `10.x.x.x`, `172.16.x.x` to `172.31.x.x`, `192.168.x.x`, `169.254.x.x`, names
@@ -237,6 +239,8 @@ only runs in the simulator.
 Without a Mac, run the Apple TV workflow on GitHub and download the picture from it. It also runs by itself on pull
 requests that change the TV app or the widgets. To compare the picture with the browser, set `EXPO_PUBLIC_STEP=20` before
 building, as the workflow does, and open `/screen/?step=20` in a window of 1920 x 1080.
+
+How to release it in the app stores is in [docs/tv-stores.md](docs/tv-stores.md).
 
 ### Keeping React on one version
 

@@ -1,7 +1,7 @@
 import regular from "@expo-google-fonts/exo/400Regular/Exo_400Regular.ttf?url";
 import semibold from "@expo-google-fonts/exo/600SemiBold/Exo_600SemiBold.ttf?url";
-import { connect, Screen, type View } from "@status-board/screen";
-import { Board, font } from "@status-board/widgets";
+import { connect, Drift, Screen, type View } from "@status-board/screen";
+import { Board, font, look } from "@status-board/widgets";
 import { sampleDashboard, useSampleData } from "@status-board/widgets/sample";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -40,7 +40,16 @@ const sample = { step: option("step"), every: option("every") };
 function Sample() {
 	const size = useWindowDimensions();
 	return (
-		<Board {...size} dashboard={sampleDashboard} data={useSampleData(sample)} />
+		<Drift
+			color={look(sampleDashboard.theme).page}
+			still={sample.step !== undefined}
+		>
+			<Board
+				{...size}
+				dashboard={sampleDashboard}
+				data={useSampleData(sample)}
+			/>
+		</Drift>
 	);
 }
 

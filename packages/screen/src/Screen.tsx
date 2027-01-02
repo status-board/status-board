@@ -1,5 +1,6 @@
-import { Board, screenUnit } from "@status-board/widgets";
+import { Board, look, screenUnit } from "@status-board/widgets";
 import type { View } from "./connection.ts";
+import { Drift } from "./Drift.tsx";
 import { Code, Message, Offline } from "./Message.tsx";
 
 type Props = {
@@ -39,7 +40,7 @@ export function Screen({ view, server, ...size }: Props) {
 		);
 	}
 	return (
-		<>
+		<Drift color={look(screen.dashboard.theme).page}>
 			<Board
 				{...size}
 				dashboard={screen.dashboard}
@@ -52,6 +53,6 @@ export function Screen({ view, server, ...size }: Props) {
 					u={screenUnit(size.width, size.height)}
 				/>
 			)}
-		</>
+		</Drift>
 	);
 }

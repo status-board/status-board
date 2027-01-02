@@ -3,8 +3,9 @@ name: status-board
 
 services:
   app:
+    # Downloaded, unless you add --build to make it from the source in this folder.
+    image: ghcr.io/status-board/status-board:${STATUS_BOARD_VERSION:-latest}
     build: .
-    image: status-board
     restart: unless-stopped
     ports: ["${STATUS_BOARD_PORT:-3000}:3000"]
     environment:

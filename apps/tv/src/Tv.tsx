@@ -1,6 +1,13 @@
-import { connect, Message, Screen, type View } from "@status-board/screen";
+import {
+	connect,
+	Drift,
+	Message,
+	Screen,
+	type View,
+} from "@status-board/screen";
 import { font } from "@status-board/widgets";
 import { fetch } from "expo/fetch";
+import { useKeepAwake } from "expo-keep-awake";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
 	AppState,
@@ -9,6 +16,7 @@ import {
 	Text,
 	useWindowDimensions,
 } from "react-native";
+import { PRIVACY } from "./address.ts";
 import { Guard } from "./Guard.tsx";
 import { secureImages } from "./images.ts";
 import { Setup } from "./Setup.tsx";
@@ -90,8 +98,10 @@ function Connected({ server, onChoose }: Props) {
 			/>
 		);
 	}
+	const state = view?.screen?.state;
 	return (
 		<>
+			{(state === "showing" || state === "empty") && <KeepAwake />}
 			<Guard
 				view={view}
 				fallback={
@@ -103,7 +113,7 @@ function Connected({ server, onChoose }: Props) {
 			>
 				<Screen {...size} view={view} server={server} />
 			</Guard>
-			{view && view.screen?.state !== "showing" && <Hint server={server} />}
+			{view && state !== "showing" && <Hint server={server} />}
 			<Pressable
 				hasTVPreferredFocus
 				accessibilityLabel="Hold for settings"
@@ -116,22 +126,30 @@ function Connected({ server, onChoose }: Props) {
 	);
 }
 
+/** Only for a TV that someone gave a job. Until then it may go to sleep. */
+function KeepAwake() {
+	useKeepAwake();
+	return null;
+}
+
 /** Left out on a dashboard, where it would be in the way. */
 function Hint({ server }: { server: string }) {
 	const u = useUnit();
 	return (
-		<Text
-			style={{
-				position: "absolute",
-				left: 120 * u,
-				bottom: 72 * u,
-				fontFamily: font.regular,
-				fontSize: 32 * u,
-				color: night.textMuted,
-			}}
-		>
-			{`Server: ${server}. For settings, hold the middle button of the remote.`}
-		</Text>
+		<Drift>
+			<Text
+				style={{
+					position: "absolute",
+					left: 120 * u,
+					bottom: 72 * u,
+					fontFamily: font.regular,
+					fontSize: 32 * u,
+					color: night.textMuted,
+				}}
+			>
+				{`Server: ${server}. For settings, hold the middle button of the remote.`}
+			</Text>
+		</Drift>
 	);
 }
 
@@ -154,6 +172,7 @@ function Settings(props: {
 				Pairing again or changing the server takes the dashboard off this TV
 				until you add it again. Remove the old screen in Status Board.
 			</Words>
+			<Words>{`Privacy policy: ${PRIVACY}`}</Words>
 		</Page>
 	);
 }

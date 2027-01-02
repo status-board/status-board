@@ -7,7 +7,7 @@
 	"exports": "./src/index.ts",
 	"scripts": {
 		"db:emit": "prisma contract emit",
-		"db:plan": "prisma migration plan",
+		"db:plan": "prisma migration plan --from \"$(ls migrations/app | tail -1)\"",
 		"test": "vitest run",
 		"typecheck": "tsc"
 	},

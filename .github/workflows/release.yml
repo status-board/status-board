@@ -1,4 +1,5 @@
-# Publishes the Docker image when a version tag is pushed, such as v3.0.0.
+# Publishes the Docker image and then the npm installer when a version tag is
+# pushed, such as v3.0.0. npm trusts this file by its name, so keep that.
 name: Release
 
 on:
@@ -113,5 +114,39 @@ jobs:
             echo "::error::Make the package public in its settings on GitHub, then run this job again."
             exit 1
           fi
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+
+  # Last, because the installer downloads the image with the same version. There
+  # is no npm token: npm checks that this workflow is the one it trusts.
+  npm:
+    name: Publish the npm installer
+    needs: [version, public]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+        with:
+          install_args: node
+          cache: false
+      # npx takes "latest", so a beta or a fix for an older version gets another tag.
+      - working-directory: packages/cli
+        run: |
+          newest=$(npm view status-board@latest version)
+          if [[ "$VERSION" == *-* ]]; then
+            tag=next
+          elif [ "$(printf '%s\n' "$newest" "$VERSION" | sort --version-sort | tail -1)" = "$VERSION" ]; then
+            tag=latest
+          else
+            tag=older
+          fi
+          npm version "$VERSION" --no-git-tag-version
+          npm publish --tag "$tag"
         env:
           VERSION: ${{ needs.version.outputs.version }}

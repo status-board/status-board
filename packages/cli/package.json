@@ -1,0 +1,39 @@
+{
+	"name": "status-board",
+	"version": "0.0.0",
+	"description": "Sets up Status Board, a dashboard builder for the screens on your wall, on your own server",
+	"keywords": [
+		"dashboard",
+		"status",
+		"self-hosted",
+		"tv"
+	],
+	"homepage": "https://status-board.io",
+	"bugs": "https://github.com/status-board/status-board/issues",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/status-board/status-board.git",
+		"directory": "packages/cli"
+	},
+	"license": "MIT",
+	"type": "module",
+	"bin": "bin/status-board.js",
+	"files": [
+		"bin",
+		"dist",
+		"src/*.js"
+	],
+	"scripts": {
+		"prepack": "node scripts/prepack.js",
+		"test": "vitest run",
+		"typecheck": "tsc"
+	},
+	"devDependencies": {
+		"@types/node": "26.6.12",
+		"typescript": "7.1.2",
+		"vitest": "5.1.2"
+	},
+	"engines": {
+		"node": ">=22"
+	}
+}

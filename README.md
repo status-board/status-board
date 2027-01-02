@@ -54,6 +54,22 @@ echo "STATUS_BOARD_URL=http://192.168.1.20:3000" >> .env
 docker compose up --detach
 ```
 
+### With npm
+
+This starts to work when 3.0.0 is out. Don't run it before that: `status-board` on npm is still the
+[old version](#the-old-version) from 2019.
+
+`npx status-board` does the steps above for you. It asks for a folder and the address, makes the secret, writes the two
+files, starts everything and waits until it works. It needs Node 22 or later, and never changes files that are already
+there. Without a terminal to ask in, give it the answers:
+
+```bash
+npx --yes status-board --dir status-board --url http://192.168.1.20:3000
+```
+
+It sets `STATUS_BOARD_VERSION` to its own version. Everything after that works as below, except that you change that line in
+`.env` before you update. `npx status-board --help` lists the other options, such as only writing the files.
+
 ### Back up
 
 ```bash
@@ -130,6 +146,7 @@ machine. The machine stays on all the time, because it also fetches the data. To
 | [`packages/server`](packages/server)   | The database, fetching data and pairing screens                   |
 | [`packages/schema`](packages/schema)   | The dashboard format shared by the builder, server and screens    |
 | [`packages/brand`](packages/brand)     | Logo files                                                        |
+| [`packages/cli`](packages/cli)         | The npm installer, `npx status-board`                             |
 
 The TV app only shows sample data so far.
 
@@ -211,7 +228,7 @@ that version together. The site can move ahead of them.
 
 ## The old version
 
-The Node.js dashboard framework published on npm as `status-board` is on the
+The Node.js dashboard framework published on npm as `status-board`, before version 3, is on the
 [`legacy`](https://github.com/status-board/status-board/tree/legacy) branch. It began as a fork of Atlassian's
 Atlasboard and is no longer maintained.
 

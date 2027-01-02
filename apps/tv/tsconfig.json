@@ -4,5 +4,5 @@
 		"jsx": "react-jsx",
 		"types": ["node", "react-native"]
 	},
-	"include": ["*.ts", "*.tsx"]
+	"include": ["*.ts", "*.tsx", "src"]
 }

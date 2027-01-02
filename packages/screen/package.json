@@ -1,0 +1,32 @@
+{
+	"name": "@status-board/screen",
+	"version": "0.0.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./connection": "./src/connection.ts"
+	},
+	"scripts": {
+		"test": "vitest run",
+		"typecheck": "tsc"
+	},
+	"dependencies": {
+		"@status-board/schema": "workspace:*",
+		"@status-board/widgets": "workspace:*"
+	},
+	"peerDependencies": {
+		"react": "*",
+		"react-native": "*"
+	},
+	"devDependencies": {
+		"@types/node": "26.6.12",
+		"@types/react": "19.3.4",
+		"react": "19.3.0",
+		"react-native": "npm:react-native-tvos@0.88.2-0",
+		"react-native-svg": "15.16.0",
+		"typescript": "7.1.2",
+		"vitest": "5.1.2"
+	}
+}

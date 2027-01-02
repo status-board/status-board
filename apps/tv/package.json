@@ -8,14 +8,20 @@
 		"dev": "expo start",
 		"build": "expo export --platform android",
 		"prebuild:tv": "EXPO_TV=1 expo prebuild --clean --no-install --platform android",
+		"test": "vitest run",
 		"typecheck": "tsc"
 	},
 	"dependencies": {
 		"@expo-google-fonts/exo": "0.4.2",
+		"@status-board/schema": "workspace:*",
+		"@status-board/screen": "workspace:*",
 		"@status-board/widgets": "workspace:*",
 		"expo": "58.1.5",
+		"expo-crypto": "58.0.9",
+		"expo-file-system": "58.0.18",
 		"expo-font": "58.0.12",
 		"expo-keep-awake": "58.0.4",
+		"expo-secure-store": "58.0.4",
 		"react": "19.3.0",
 		"react-native": "npm:react-native-tvos@0.88.2-0",
 		"react-native-svg": "15.16.0"
@@ -24,7 +30,9 @@
 		"@react-native-tvos/config-tv": "0.1.7",
 		"@types/node": "26.6.12",
 		"@types/react": "19.3.4",
-		"typescript": "7.1.2"
+		"expo-build-properties": "58.0.12",
+		"typescript": "7.1.2",
+		"vitest": "5.1.2"
 	},
 	"expo": {
 		"install": {

@@ -10,8 +10,19 @@
 			"package": "io.statusboard.tv"
 		},
 		"ios": {
-			"bundleIdentifier": "io.statusboard.tv"
+			"bundleIdentifier": "io.statusboard.tv",
+			"infoPlist": {
+				"NSAppTransportSecurity": {
+					"NSAllowsArbitraryLoads": false,
+					"NSAllowsLocalNetworking": true
+				}
+			}
 		},
-		"plugins": [["@react-native-tvos/config-tv", { "isTV": true }], "expo-font"]
+		"plugins": [
+			["@react-native-tvos/config-tv", { "isTV": true }],
+			"expo-font",
+			["expo-secure-store", { "faceIDPermission": false }],
+			["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+		]
 	}
 }

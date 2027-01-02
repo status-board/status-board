@@ -7,19 +7,37 @@ export type View = {
 	offlineSince: number | undefined;
 };
 
-type Store = Pick<Storage, "getItem" | "setItem">;
+export type Store = {
+	getItem(key: string): string | null;
+	setItem(key: string, value: string): void;
+};
+
+/** As much of fetch as the connection needs, since Expo brings its own. */
+export type Fetch = (
+	url: string,
+	init: {
+		cache: "no-store";
+		signal: AbortSignal;
+		headers?: Record<string, string>;
+	},
+) => Promise<Pick<Response, "status" | "headers" | "json">>;
 
 type Options = {
 	store: Store;
 	/** The token from the link that opened this screen. */
 	linkToken: string;
-	fetch: typeof fetch;
+	fetch: Fetch;
 	onChange: (view: View) => void;
 	every?: number;
+	/**
+	 * How often to save again when nothing changed. Without it, the picture's age
+	 * after a restart counts from its last change, not from the last answer.
+	 */
+	saveEvery?: number;
 };
 
-const TOKEN = "status-board-token";
-const LAST = "status-board-last";
+export const TOKEN = "status-board-token";
+export const LAST = "status-board-last";
 /** One lost request is nothing to worry people with. */
 const PATIENCE = 30_000;
 const TIMEOUT = 15_000;
@@ -61,7 +79,7 @@ function readLast(store: Store, token: string) {
 
 /** Asks the server what to show, again and again. Returns a function that stops it. */
 export function connect(options: Options): () => void {
-	const { onChange, every = 5000 } = options;
+	const { onChange, every = 5000, saveEvery = Infinity } = options;
 	const store = safely(options.store);
 	const token = options.linkToken || store.getItem(TOKEN) || newToken();
 	store.setItem(TOKEN, token);
@@ -70,16 +88,19 @@ export function connect(options: Options): () => void {
 	let screen: ScreenState | undefined =
 		last?.screen.state === "showing" ? last.screen : undefined;
 	let answeredAt = last?.at ?? Date.now();
+	let savedAt = answeredAt;
 	let etag = "";
 	let offline = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let stopped = false;
+	let asking: AbortController | undefined;
 
 	const show = () =>
 		onChange({ screen, offlineSince: offline ? answeredAt : undefined });
 
 	async function ask() {
 		const abort = new AbortController();
+		asking = abort;
 		const limit = setTimeout(() => abort.abort(), TIMEOUT);
 		try {
 			const response = await options.fetch("/api/screen", {
@@ -91,21 +112,27 @@ export function connect(options: Options): () => void {
 				},
 			});
 			if (response.status === 200) {
-				screen = (await response.json()) as ScreenState;
+				const answer = (await response.json()) as ScreenState;
+				if (stopped) return;
+				screen = answer;
 				etag = response.headers.get("etag") ?? "";
 			} else if (response.status !== 304) {
 				throw new Error(`Status ${response.status}`);
 			}
+			if (stopped) return;
 			const wasOffline = offline;
 			const changed = response.status === 200;
 			offline = false;
 			answeredAt = Date.now();
-			if (changed) {
+			if (changed || answeredAt - savedAt >= saveEvery) {
+				savedAt = answeredAt;
 				store.setItem(LAST, JSON.stringify({ token, screen, at: answeredAt }));
 			}
 			if (changed || wasOffline) show();
 		} catch {
-			if (!offline && Date.now() - answeredAt > PATIENCE) {
+			// Without a network, a TV's clock can also be behind the last answer.
+			const silence = Math.abs(Date.now() - answeredAt);
+			if (!stopped && !offline && silence > PATIENCE) {
 				offline = true;
 				show();
 			}
@@ -123,6 +150,7 @@ export function connect(options: Options): () => void {
 	loop();
 	return () => {
 		stopped = true;
+		asking?.abort();
 		clearTimeout(timer);
 	};
 }

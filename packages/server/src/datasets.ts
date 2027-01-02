@@ -15,6 +15,7 @@ import { fetchData, fetchJson } from "./connectors/index.ts";
 import { hashToken, newToken, type Vault } from "./crypto.ts";
 import type { Dashboards } from "./dashboards.ts";
 import { UserError } from "./errors.ts";
+import type { Limiter } from "./limits.ts";
 import type { Db } from "./prisma/db.ts";
 
 export const datasetInput = z.object({
@@ -72,6 +73,7 @@ export function createDatasets(
 	vault: Vault,
 	http: Http,
 	dashboards: Dashboards,
+	limiter: Limiter,
 ) {
 	const model = db.orm.public.Dataset;
 
@@ -238,7 +240,8 @@ export function createDatasets(
 			const { name, source, secrets, refreshSeconds } =
 				datasetInput.parse(input);
 			const kept = secretsFor(null, source, secrets);
-			return db.transaction(async (tx) => {
+			limiter.checkRefresh({ source, refreshSeconds });
+			return limiter.addOne(orgId, "datasets", async (tx) => {
 				const row = await tx.orm.public.Dataset.create({
 					orgId,
 					name,
@@ -265,6 +268,10 @@ export function createDatasets(
 			const row = await find(orgId, id);
 			const before = sourceFormat.parse(row.source);
 			const kept = secretsFor(row, source, secrets);
+			limiter.checkRefresh(
+				{ source, refreshSeconds },
+				{ source: before, refreshSeconds: row.refreshSeconds },
+			);
 			// A new name shouldn't empty the widgets until the next refresh.
 			const sameSource =
 				secrets === undefined &&
@@ -306,10 +313,14 @@ export function createDatasets(
 
 		/** Saves data sent with a push token. False if the token is unknown. */
 		async push(token: string, body: unknown): Promise<boolean> {
-			const row = await model.where({ pushHash: hashToken(token) }).first();
+			const row = await model
+				.where({ pushHash: hashToken(token) })
+				.select("id", "orgId", "source")
+				.first();
 			if (!row) return false;
 			const source = sourceFormat.parse(row.source);
 			if (source.type !== "push") return false;
+			await limiter.takePush(row.orgId);
 			if (typeof body !== "object" || body === null || Array.isArray(body)) {
 				throw new UserError("Send a JSON object.");
 			}

@@ -4,6 +4,7 @@ import {
 	dashboard,
 	type WidgetData,
 } from "@status-board/schema";
+import { UserError } from "@status-board/server";
 import { core } from "./core";
 
 const DATA: Record<string, WidgetData> = {
@@ -32,16 +33,29 @@ const DATA: Record<string, WidgetData> = {
 
 /** A finished dashboard with made-up data, to take apart and learn from. */
 export async function createExample(orgId: string): Promise<string> {
-	const { datasets, dashboards } = core();
+	const { datasets, dashboards, limits } = core();
 	const existing = await datasets.list(orgId);
+	// Making a second example shouldn't add the same data again.
+	const find = (name: string) =>
+		existing.find((d) => d.name === name && d.source.type === "fixed");
+
+	// Checked first, so that it doesn't stop halfway and leave only the data.
+	const [boards, room] = await Promise.all([
+		limits.usage(orgId, "dashboards"),
+		limits.usage(orgId, "datasets"),
+	]);
+	if (boards?.full) throw new UserError(boards.full);
+	const missing = Object.keys(DATA).filter((name) => !find(name)).length;
+	if (room && missing > 0 && room.used + missing > room.limit) {
+		throw new UserError(
+			`The example needs room for ${missing} more datasets, and the free beta has ${room.limit} per team. Start empty, or delete some data first.`,
+		);
+	}
+
 	const ids: string[] = [];
 	for (const [name, data] of Object.entries(DATA)) {
-		// Making a second example shouldn't add the same data again.
-		const found = existing.find(
-			(d) => d.name === name && d.source.type === "fixed",
-		);
 		ids.push(
-			found?.id ??
+			find(name)?.id ??
 				(await datasets.create(orgId, {
 					name,
 					source: { type: "fixed", data },

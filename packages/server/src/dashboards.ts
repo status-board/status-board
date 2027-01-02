@@ -6,6 +6,7 @@ import {
 	publishProblems,
 } from "@status-board/schema";
 import { ConflictError, UserError } from "./errors.ts";
+import type { Limiter } from "./limits.ts";
 import type { Db } from "./prisma/db.ts";
 
 /** Adds the defaults of settings that are newer than the saved copy. */
@@ -19,7 +20,7 @@ export const blankDashboard = (name: string): Dashboard =>
 		widgets: [],
 	});
 
-export function createDashboards(db: Db) {
+export function createDashboards(db: Db, limiter: Limiter) {
 	const model = db.orm.public.Dashboard;
 	const versions = db.orm.public.DashboardVersion;
 
@@ -45,11 +46,13 @@ export function createDashboards(db: Db) {
 
 		async create(orgId: string, draft: Dashboard): Promise<string> {
 			const content = dashboardFormat.parse(draft);
-			const row = await model.create({
-				orgId,
-				name: content.name,
-				draft: content,
-			});
+			const row = await limiter.addOne(orgId, "dashboards", (tx) =>
+				tx.orm.public.Dashboard.create({
+					orgId,
+					name: content.name,
+					draft: content,
+				}),
+			);
 			return row.id;
 		},
 

@@ -101,6 +101,8 @@ The hosted version is the same app, with [Clerk](https://clerk.com) for accounts
 keys are set when it starts, see `.env.example`. Don't switch a server that people already use: Clerk doesn't know their
 accounts, so they'd lose sight of their dashboards.
 
+Each team has limits there, which are in `packages/server/src/limits.ts`. A server of your own has none.
+
 With the keys of a development application set, `pnpm test:e2e` also tries signing in with Clerk. CI doesn't have any.
 
 It runs on [Vercel](https://vercel.com), from `apps/app/vercel.json`. Two things differ from a server of your own, because

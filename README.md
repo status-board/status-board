@@ -133,6 +133,26 @@ cd android && ./gradlew :app:assembleRelease
 The app is then in `app/build/outputs/apk/release`. In an emulator, turn on hardware graphics, or it will look much
 slower than a real TV.
 
+### Building the Apple TV app
+
+You need a Mac with an Apple chip, CocoaPods, and Xcode with its tvOS simulator.
+
+```bash
+cd apps/tv
+pnpm prebuild:apple-tv
+pnpm build:apple-tv
+node apple-tv.ts
+```
+
+The last command starts the app in a simulator and saves a picture of it as `apple-tv.png`. The app is unsigned, so it
+only runs in the simulator.
+
+Without a Mac, run the Apple TV workflow on GitHub and download the picture from it. It also runs by itself on pull
+requests that change the TV app or the widgets. To compare the picture with the browser, set `EXPO_PUBLIC_STEP=20` before
+building, as the workflow does, and open `/screen/?step=20` in a window of 1920 x 1080.
+
+### Keeping React on one version
+
 React Native only works with the exact React version it was built for, so the player, the TV app and the widgets stay on
 that version together. The site can move ahead of them.
 

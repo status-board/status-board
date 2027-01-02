@@ -3,8 +3,8 @@
 Status Board is a dashboard builder for the screens on your wall. You put numbers, charts and lists on a grid in the
 browser, publish, and any screen with a web browser shows it and keeps it up to date.
 
-It is being rebuilt from scratch. The web version works and you can run it yourself. Still to come are the apps for Apple
-TV and Android TV, and a hosted version.
+Use the free hosted beta at [app.status-board.io](https://app.status-board.io), or run it yourself. Still to come are the
+apps for Apple TV and Android TV.
 
 ## Run it yourself
 

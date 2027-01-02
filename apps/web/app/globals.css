@@ -1,8 +1,43 @@
 @import "tailwindcss";
 
+/* The same colors as in the app, see apps/app/src/app/globals.css. */
 @theme {
-	--color-brand: #005ca8;
-	--color-ink: #17202a;
-	--color-muted: #4f5b68;
 	--font-sans: var(--font-exo), system-ui, sans-serif;
+	/* The wall that the screens hang on. */
+	--color-wall: light-dark(#dfe5ea, #10161c);
+	--color-panel: light-dark(#f6f8f9, #19222b);
+	--color-line: light-dark(#c3cdd6, #35434f);
+	--color-ink: light-dark(#17202a, #edf1f4);
+	--color-muted: light-dark(#4f5d6a, #a5b2be);
+	--color-brand: light-dark(#005ca8, #6cb6f0);
+	--color-on-brand: light-dark(#ffffff, #0c1a26);
+	--color-bezel: #07090b;
+}
+
+@layer base {
+	:root {
+		color-scheme: light dark;
+		accent-color: var(--color-brand);
+		scroll-padding-top: 2rem;
+	}
+	body {
+		@apply bg-wall font-sans text-ink text-lg leading-relaxed antialiased;
+	}
+	:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 3px;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		html {
+			scroll-behavior: smooth;
+		}
+	}
+}
+
+@utility heading {
+	@apply text-balance font-semibold text-3xl leading-tight tracking-tight sm:text-5xl;
+}
+
+@utility text-link {
+	@apply text-brand underline underline-offset-4 hover:text-ink;
 }

@@ -3,8 +3,8 @@
 Status Board is a dashboard builder for the screens on your wall. You put numbers, charts and lists on a grid in the
 browser, publish, and any screen with a web browser shows it and keeps it up to date.
 
-It is being rebuilt from scratch. The web version works and you can run it yourself. Still to come are the apps for Apple
-TV and Android TV, and a hosted version.
+Use the free hosted beta at [app.status-board.io](https://app.status-board.io), or run it yourself. Still to come are the
+apps for Apple TV and Android TV.
 
 ## Run it yourself
 
@@ -102,6 +102,8 @@ The hosted version is the same app, with [Clerk](https://clerk.com) for accounts
 keys are set when it starts, see `.env.example`. Don't switch a server that people already use: Clerk doesn't know their
 accounts, so they'd lose sight of their dashboards.
 
+Each team has limits there, which are in `packages/server/src/limits.ts`. A server of your own has none.
+
 With the keys of a development application set, `pnpm test:e2e` also tries signing in with Clerk. CI doesn't have any.
 
 It runs on [Vercel](https://vercel.com), from `apps/app/vercel.json`. Two things differ from a server of your own, because
@@ -110,6 +112,8 @@ nothing runs there between requests:
 - Requests from screens and open pages refresh whatever data is due. While there are none, it waits.
 - A production deploy updates the database, as its last step. The version before it keeps running for a moment, so a
   migration has to work with both. Set `DATABASE_URL_UNPOOLED` if `DATABASE_URL` goes through a connection pooler.
+
+[docs/monitoring.md](docs/monitoring.md) says how to watch it, and what to do when something breaks.
 
 ### Changing the database
 
@@ -133,6 +137,26 @@ cd android && ./gradlew :app:assembleRelease
 
 The app is then in `app/build/outputs/apk/release`. In an emulator, turn on hardware graphics, or it will look much
 slower than a real TV.
+
+### Building the Apple TV app
+
+You need a Mac with an Apple chip, CocoaPods, and Xcode with its tvOS simulator.
+
+```bash
+cd apps/tv
+pnpm prebuild:apple-tv
+pnpm build:apple-tv
+node apple-tv.ts
+```
+
+The last command starts the app in a simulator and saves a picture of it as `apple-tv.png`. The app is unsigned, so it
+only runs in the simulator.
+
+Without a Mac, run the Apple TV workflow on GitHub and download the picture from it. It also runs by itself on pull
+requests that change the TV app or the widgets. To compare the picture with the browser, set `EXPO_PUBLIC_STEP=20` before
+building, as the workflow does, and open `/screen/?step=20` in a window of 1920 x 1080.
+
+### Keeping React on one version
 
 React Native only works with the exact React version it was built for, so the player, the TV app and the widgets stay on
 that version together. The site can move ahead of them.

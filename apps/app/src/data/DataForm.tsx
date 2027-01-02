@@ -12,6 +12,7 @@ import {
 	type WidgetType,
 	widget as widgetFormat,
 } from "@status-board/schema";
+import type { Limits } from "@status-board/server";
 import { WidgetPreview } from "@status-board/widgets";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,6 +51,7 @@ type Props = {
 	back?: { board: string; widget: string } | null;
 	/** Where this server is reached, for the example command. */
 	origin: string;
+	limits: Limits | null;
 };
 
 const MAPPING: Record<Exclude<DataKind, "events">, JsonMapping> = {
@@ -144,7 +146,7 @@ const TEXT_HELP: Record<string, string> = {
 	status: "One per line: a name, then ok, warning, down or unknown",
 };
 
-export function DataForm({ existing, back, origin, ...props }: Props) {
+export function DataForm({ existing, back, origin, limits, ...props }: Props) {
 	const router = useRouter();
 	const [kind, setKind] = useState<DataKind>(
 		existing?.kind ?? props.kind ?? "number",
@@ -471,6 +473,7 @@ export function DataForm({ existing, back, origin, ...props }: Props) {
 						kind={source.kind}
 						token={token}
 						origin={origin}
+						perMinute={limits?.pushesPerMinute}
 						onMakeToken={makeToken}
 					/>
 				)}
@@ -490,7 +493,11 @@ export function DataForm({ existing, back, origin, ...props }: Props) {
 							value={refreshSeconds}
 							onChange={(e) => setRefresh(Number(e.target.value))}
 						>
-							{REFRESH_SECONDS.map((s) => (
+							{REFRESH_SECONDS.filter(
+								(s) =>
+									s >= (limits?.refreshSeconds ?? 0) ||
+									s === existing?.refreshSeconds,
+							).map((s) => (
 								<option key={s} value={s}>
 									{refreshName(s)}
 								</option>
@@ -635,12 +642,15 @@ function Push({
 	kind,
 	token,
 	origin,
+	perMinute,
 	onMakeToken,
 }: {
 	existing: Existing | undefined;
 	kind: DataKind;
 	token: string;
 	origin: string;
+	/** How often a team can send data, if there is a limit. */
+	perMinute: number | undefined;
 	onMakeToken: () => void;
 }) {
 	if (!existing) {
@@ -674,6 +684,11 @@ function Push({
 			<pre className="w-full overflow-x-auto rounded border border-line bg-field p-3 text-sm">
 				{command}
 			</pre>
+			{perMinute && (
+				<p className="text-muted text-sm">
+					{`The free beta takes data up to ${perMinute} times a minute per team.`}
+				</p>
+			)}
 			{/* Browsers only let a page copy over HTTPS. */}
 			{token && window.isSecureContext && (
 				<Button onClick={() => navigator.clipboard.writeText(command)}>

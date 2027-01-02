@@ -24,6 +24,7 @@ export default async function EditData({
 				existing={existing}
 				back={backTo(await searchParams)}
 				origin={settings().url}
+				limits={core().limits.values}
 			/>
 		</>
 	);

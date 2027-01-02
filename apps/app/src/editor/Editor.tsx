@@ -8,8 +8,18 @@ import {
 	type WidgetType,
 } from "@status-board/schema";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { deleteDashboard, publishDashboard } from "@/app/actions";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
+import {
+	deleteDashboard,
+	publishDashboard,
+	restoreVersion,
+} from "@/app/actions";
 import { TvPreview } from "@/components/TvPreview";
 import { Button, Problem } from "@/components/ui";
 import { BoardSettings } from "./BoardSettings";
@@ -19,6 +29,7 @@ import { begin, change, redo, undo } from "./history";
 import { WIDGET_TYPES, WIDGETS } from "./names";
 import { type SaveState, useAutosave } from "./useAutosave";
 import { useValues } from "./useValues";
+import { type Version, Versions } from "./Versions";
 import { type DatasetChoice, WidgetSettings } from "./WidgetSettings";
 
 type Props = {
@@ -58,8 +69,9 @@ export function Editor(props: Props) {
 	const [notice, setNotice] = useState("");
 	const [problem, setProblem] = useState("");
 	const [view, setView] = useState(0);
+	const [versions, setVersions] = useState(false);
 	const board = history.now;
-	const { status, flush } = useAutosave(id, props.revision, board);
+	const { status, flush, adopt } = useAutosave(id, props.revision, board);
 
 	const update = useCallback((next: Dashboard, group?: string) => {
 		setHistory((h) => change(h, next, group));
@@ -83,6 +95,8 @@ export function Editor(props: Props) {
 	}, [connect]);
 
 	useEffect(() => {
+		// The draft is out of sight then.
+		if (versions) return;
 		const onKey = (event: KeyboardEvent) => {
 			if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
 			// Text fields have an undo of their own.
@@ -94,7 +108,7 @@ export function Editor(props: Props) {
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, []);
+	}, [versions]);
 
 	const ids = useMemo(
 		() => [
@@ -105,6 +119,16 @@ export function Editor(props: Props) {
 	const { data, stale } = useValues(ids);
 
 	const problems = publishProblems(board);
+	// An earlier version can name data that was deleted since.
+	for (const w of board.widgets) {
+		const used = datasetOf(w);
+		if (used && !datasets.some((d) => d.id === used)) {
+			problems.push({
+				widgetId: w.id,
+				message: "Its data was deleted. Choose other data",
+			});
+		}
+	}
 	const unfinished = new Set(problems.map((p) => p.widgetId));
 	const widget = board.widgets.find((w) => w.id === selected);
 
@@ -155,18 +179,86 @@ export function Editor(props: Props) {
 		setPublishing(false);
 	}
 
+	/** Returns what went wrong, if it isn't about saving, which shows by itself. */
+	async function restore({ number, content }: Version): Promise<string> {
+		setPublishing(true);
+		try {
+			const revision = await flush();
+			if (revision === null) return "";
+			const result = await restoreVersion(id, revision, number);
+			if (!result.ok) return result.message;
+			const { draftKept } = result.value;
+			if (!draftKept) {
+				adopt(content, result.value.revision);
+				setHistory((h) => change(h, content));
+			}
+			setLive(content);
+			setProblem("");
+			setNotice(
+				`Version ${number} is back. Screens change within a few seconds.${draftKept ? " The changes you haven't published are still here." : ""}`,
+			);
+			setVersions(false);
+			return "";
+		} catch {
+			return "Couldn't bring it back. Check your connection and try again.";
+		} finally {
+			setPublishing(false);
+		}
+	}
+
+	function edit({ number, content }: Version, onScreens: boolean) {
+		if (
+			!current &&
+			!confirm(
+				"This replaces the changes you haven't published. You can undo it until you leave this page.",
+			)
+		) {
+			return;
+		}
+		update(content);
+		if (onScreens) setLive(content);
+		setNotice(
+			onScreens
+				? "This is what screens show now."
+				: `This is version ${number}. Screens stay the same until you publish.`,
+		);
+		setVersions(false);
+	}
+
 	const current = live === board;
+	if (versions) {
+		return (
+			<div className="flex min-h-dvh flex-col lg:h-dvh">
+				<Header name={board.name} status={status} onRetry={flush}>
+					<div className="ml-auto flex items-center gap-2">
+						<Button disabled={publishing} onClick={() => setVersions(false)}>
+							Back to editing
+						</Button>
+					</div>
+				</Header>
+				<Versions
+					id={id}
+					current={current}
+					busy={publishing}
+					blocked={status.state === "conflict"}
+					onRestore={restore}
+					onEdit={edit}
+				/>
+			</div>
+		);
+	}
 	return (
 		<div className="flex min-h-dvh flex-col lg:h-dvh">
-			<header className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3">
-				<Link href="/" className="text-brand hover:underline">
-					All dashboards
-				</Link>
-				<h1 className="max-w-xs truncate font-semibold text-lg">
-					{board.name}
-				</h1>
-				<Saved status={status} onRetry={flush} />
+			<Header name={board.name} status={status} onRetry={flush}>
 				<div className="ml-auto flex items-center gap-2">
+					<Button
+						kind="quiet"
+						className="px-2!"
+						disabled={publishing}
+						onClick={() => setVersions(true)}
+					>
+						Versions
+					</Button>
 					<Button
 						kind="quiet"
 						className="px-2!"
@@ -192,7 +284,7 @@ export function Editor(props: Props) {
 						{publishing ? "Publishing" : current ? "Published" : "Publish"}
 					</Button>
 				</div>
-			</header>
+			</Header>
 
 			<div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
 				<main className="@container flex min-w-0 flex-1 flex-col px-5 pt-3 pb-6 lg:overflow-auto">
@@ -311,6 +403,29 @@ export function Editor(props: Props) {
 				</aside>
 			</div>
 		</div>
+	);
+}
+
+function Header({
+	name,
+	status,
+	onRetry,
+	children,
+}: {
+	name: string;
+	status: SaveState;
+	onRetry: () => void;
+	children: ReactNode;
+}) {
+	return (
+		<header className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3">
+			<Link href="/" className="text-brand hover:underline">
+				All dashboards
+			</Link>
+			<h1 className="max-w-xs truncate font-semibold text-lg">{name}</h1>
+			<Saved status={status} onRetry={onRetry} />
+			{children}
+		</header>
 	);
 }
 

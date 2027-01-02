@@ -18,7 +18,7 @@ export function TextWidget({ text, attribution, width, height, u }: Props) {
 			<Label
 				size={fit.size * u}
 				lines={fit.lines}
-				style={{ lineHeight: fit.lineHeight * u }}
+				lineHeight={fit.lineHeight * u}
 			>
 				{text}
 			</Label>

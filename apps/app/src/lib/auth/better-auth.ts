@@ -7,8 +7,10 @@ import { organization } from "better-auth/plugins/organization";
 import { PostgresDialect } from "kysely";
 import { core } from "../core";
 import { settings } from "../settings";
+import { INVITATION_HEADER } from "./invitation";
 
 const SCHEMA = "auth";
+const INVITATION_DAYS = 7;
 
 function create() {
 	const { secret, url, openSignUp } = settings();
@@ -29,7 +31,12 @@ function create() {
 		databaseHooks: {
 			user: {
 				create: {
-					async before() {
+					async before(user, context) {
+						const invitation = context?.headers?.get(INVITATION_HEADER);
+						if (invitation) {
+							if (await spendInvitation(invitation, user.email)) return;
+							throw new APIError("FORBIDDEN", { message: UNUSABLE });
+						}
 						if (openSignUp || !(await hasUsers())) return;
 						throw new APIError("FORBIDDEN", {
 							message: "Ask the person who runs this server for an account.",
@@ -49,7 +56,22 @@ function create() {
 						if (member) {
 							return { data: { activeOrganizationId: member.organizationId } };
 						}
-						// Everyone starts with an organization of their own.
+						const invited = await usedInvitation(
+							context.headers?.get(INVITATION_HEADER),
+							session.userId,
+						);
+						if (invited) {
+							await adapter.create({
+								model: "member",
+								data: {
+									...invited,
+									userId: session.userId,
+									createdAt: new Date(),
+								},
+							});
+							return { data: { activeOrganizationId: invited.organizationId } };
+						}
+						// Everyone else starts with an organization of their own.
 						const user = await adapter.findOne<{ name: string }>({
 							model: "user",
 							where: [{ field: "id", value: session.userId }],
@@ -77,7 +99,13 @@ function create() {
 			},
 		},
 		// Has to be last, see its documentation.
-		plugins: [organization(), nextCookies()],
+		plugins: [
+			organization({
+				invitationExpiresIn: INVITATION_DAYS * 24 * 60 * 60,
+				cancelPendingInvitationsOnReInvite: true,
+			}),
+			nextCookies(),
+		],
 	});
 }
 
@@ -95,6 +123,70 @@ export async function hasUsers(): Promise<boolean> {
 		`SELECT EXISTS (SELECT 1 FROM "${SCHEMA}"."user") AS found`,
 	);
 	return rows[0].found;
+}
+
+const UNUSABLE =
+	"This invitation was used or cancelled, or it is too old. Ask for a new one.";
+
+const PENDING = `i."status" = 'pending' AND i."expiresAt" > now()`;
+
+export type Invitation = {
+	id: string;
+	email: string;
+	expiresAt: Date;
+};
+
+/** Whoever holds the link may see this, so it only works while it can be used. */
+export async function findInvitation(
+	id: string,
+): Promise<(Invitation & { team: string; inviter: string }) | null> {
+	const { rows } = await core().pool.query(
+		`SELECT i."id", i."email", i."expiresAt", o."name" AS "team", u."name" AS "inviter"
+		 FROM "${SCHEMA}"."invitation" i
+		 JOIN "${SCHEMA}"."organization" o ON o."id" = i."organizationId"
+		 JOIN "${SCHEMA}"."user" u ON u."id" = i."inviterId"
+		 WHERE i."id" = $1 AND ${PENDING}`,
+		[id],
+	);
+	return rows[0] ?? null;
+}
+
+/** Knowing the address isn't enough, and each invitation works once. */
+async function spendInvitation(id: string, email: string): Promise<boolean> {
+	const { rowCount } = await core().pool.query(
+		`UPDATE "${SCHEMA}"."invitation" i SET "status" = 'accepted'
+		 WHERE i."id" = $1 AND i."email" = $2 AND ${PENDING}`,
+		[id, email.toLowerCase()],
+	);
+	return rowCount === 1;
+}
+
+/** Where the invitation that this person just used leads. */
+async function usedInvitation(
+	id: string | null | undefined,
+	userId: string,
+): Promise<{ organizationId: string; role: string } | null> {
+	if (!id) return null;
+	const { rows } = await core().pool.query(
+		`SELECT i."organizationId", i."role" FROM "${SCHEMA}"."invitation" i
+		 JOIN "${SCHEMA}"."user" u ON u."email" = i."email"
+		 WHERE i."id" = $1 AND u."id" = $2 AND i."status" = 'accepted'`,
+		[id, userId],
+	);
+	return rows[0] ?? null;
+}
+
+/** A session outlives a membership, so this has to be asked every time. */
+export async function roleIn(
+	orgId: string,
+	userId: string,
+): Promise<string | null> {
+	const { rows } = await core().pool.query(
+		`SELECT "role" FROM "${SCHEMA}"."member"
+		 WHERE "organizationId" = $1 AND "userId" = $2`,
+		[orgId, userId],
+	);
+	return rows[0]?.role ?? null;
 }
 
 /** Creates or extends the sign-in tables. Safe to run on several servers at once. */

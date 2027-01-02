@@ -18,6 +18,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { type Member, requireMember } from "@/lib/auth";
 import { auth } from "@/lib/auth/better-auth";
+import { cancelInvitation, invite, removePerson } from "@/lib/auth/people";
 import { core } from "@/lib/core";
 import { createExample } from "@/lib/example";
 
@@ -203,6 +204,34 @@ export async function deleteScreen(screenId: string) {
 	return run(async ({ orgId }) => {
 		await core().screens.remove(orgId, id.parse(screenId));
 		revalidatePath("/screens");
+	});
+}
+
+const invitationInput = z.object({
+	email: z.email("Enter an email address."),
+	admin: z.boolean(),
+});
+
+/** Returns the link to send to them. */
+export async function invitePerson(input: unknown) {
+	return run(async (member) => {
+		const link = await invite(member, invitationInput.parse(input));
+		revalidatePath("/people");
+		return link;
+	});
+}
+
+export async function cancelInvite(invitationId: string) {
+	return run(async () => {
+		await cancelInvitation(id.parse(invitationId));
+		revalidatePath("/people");
+	});
+}
+
+export async function deletePerson(userId: string) {
+	return run(async (member) => {
+		await removePerson(member, id.parse(userId));
+		revalidatePath("/people");
 	});
 }
 

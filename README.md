@@ -35,6 +35,9 @@ back it up first:
 docker compose exec db pg_dump -U postgres postgres > backup.sql
 ```
 
+To let someone else in, make a link for them under People. There is no way to reset a password yet, so if someone forgets
+theirs, remove them and send a new link. What they made stays.
+
 To put it on the internet, run it behind a reverse proxy that handles HTTPS and sets `X-Forwarded-For`, which limits how
 often one address can try.
 

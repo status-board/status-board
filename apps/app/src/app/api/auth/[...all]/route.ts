@@ -1,5 +1,13 @@
 import { auth } from "@/lib/auth/better-auth";
 
-const handler = (request: Request) => auth().handler(request);
+/**
+ * All that the sign-in form needs. Everything else goes through our own code,
+ * because the sign-in library would also let people manage teams from here.
+ */
+const OPEN = ["/api/auth/sign-in/email", "/api/auth/sign-up/email"];
 
-export { handler as GET, handler as POST };
+export function POST(request: Request) {
+	return OPEN.includes(new URL(request.url).pathname)
+		? auth().handler(request)
+		: new Response(null, { status: 404 });
+}

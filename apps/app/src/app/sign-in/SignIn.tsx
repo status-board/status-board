@@ -4,15 +4,17 @@ import icon from "@status-board/brand/icon.svg";
 import Image from "next/image";
 import { type FormEvent, useState } from "react";
 import { Button, Field, Problem } from "@/components/ui";
+import { INVITATION_HEADER } from "@/lib/auth/invitation";
 
 type Props = {
 	/** Nobody has an account yet, so this visitor sets up the server. */
 	firstUser: boolean;
 	canSignUp: boolean;
+	invitation?: { id: string; email: string; team: string; inviter: string };
 };
 
-export function SignIn({ firstUser, canSignUp }: Props) {
-	const [creating, setCreating] = useState(firstUser);
+export function SignIn({ firstUser, canSignUp, invitation }: Props) {
+	const [creating, setCreating] = useState(firstUser || !!invitation);
 	const [problem, setProblem] = useState("");
 	const [busy, setBusy] = useState(false);
 
@@ -26,7 +28,10 @@ export function SignIn({ firstUser, canSignUp }: Props) {
 				`/api/auth/${creating ? "sign-up" : "sign-in"}/email`,
 				{
 					method: "POST",
-					headers: { "content-type": "application/json" },
+					headers: {
+						"content-type": "application/json",
+						...(invitation && { [INVITATION_HEADER]: invitation.id }),
+					},
 					body: JSON.stringify(Object.fromEntries(form)),
 				},
 			);
@@ -52,13 +57,20 @@ export function SignIn({ firstUser, canSignUp }: Props) {
 			<h1 className="mt-6 font-semibold text-3xl">
 				{firstUser
 					? "Set up Status Board"
-					: creating
-						? "Create an account"
-						: "Sign in"}
+					: invitation
+						? `Join ${invitation.team}`
+						: creating
+							? "Create an account"
+							: "Sign in"}
 			</h1>
 			{firstUser && (
 				<p className="mt-2 text-muted leading-relaxed">
 					You're the first one here. This account will run the server.
+				</p>
+			)}
+			{invitation && (
+				<p className="mt-2 text-muted leading-relaxed">
+					{invitation.inviter} invited you. Choose a password to get started.
 				</p>
 			)}
 			<form onSubmit={submit} className="mt-7 flex flex-col gap-5">
@@ -73,6 +85,8 @@ export function SignIn({ firstUser, canSignUp }: Props) {
 						type="email"
 						className="field"
 						autoComplete="email"
+						defaultValue={invitation?.email}
+						readOnly={!!invitation}
 						required
 					/>
 				</Field>

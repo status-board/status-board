@@ -13,6 +13,17 @@ export class ConflictError extends UserError {
 	}
 }
 
+/** Asked too often. */
+export class TooManyError extends UserError {
+	override name = "TooManyError";
+	/** Seconds to wait. */
+	readonly retryAfter: number;
+	constructor(message: string, retryAfter: number) {
+		super(message);
+		this.retryAfter = retryAfter;
+	}
+}
+
 // `instanceof` isn't enough outside this package: the app is built in several
 // parts, and each part has a copy of these classes.
 export const isUserError = (error: unknown): error is UserError =>
@@ -20,3 +31,6 @@ export const isUserError = (error: unknown): error is UserError =>
 
 export const isConflict = (error: unknown): error is ConflictError =>
 	error instanceof Error && "conflict" in error;
+
+export const isTooMany = (error: unknown): error is TooManyError =>
+	error instanceof Error && "retryAfter" in error;

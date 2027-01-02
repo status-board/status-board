@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { buttonClass, Empty } from "@/components/ui";
+import { buttonClass, Empty, ListTitle } from "@/components/ui";
 import { refreshName, SOURCES } from "@/data/names";
 import { KINDS } from "@/editor/names";
 import { requireMember } from "@/lib/auth";
@@ -12,7 +12,10 @@ export const metadata: Metadata = { title: "Data" };
 export default async function Data() {
 	const { orgId } = await requireMember();
 	refreshAfter();
-	const datasets = await core().datasets.list(orgId);
+	const [datasets, usage] = await Promise.all([
+		core().datasets.list(orgId),
+		core().limits.usage(orgId, "datasets"),
+	]);
 	const add = (
 		<Link href="/data/new" className={buttonClass("primary")}>
 			New data
@@ -31,10 +34,7 @@ export default async function Data() {
 	}
 	return (
 		<>
-			<div className="flex flex-wrap items-center justify-between gap-4">
-				<h1 className="font-semibold text-3xl">Data</h1>
-				{add}
-			</div>
+			<ListTitle title="Data" usage={usage} add={add} />
 			<ul className="mt-8 divide-y divide-line border-line border-y">
 				{datasets.map((d) => (
 					<li

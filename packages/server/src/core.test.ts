@@ -16,7 +16,14 @@ import {
 } from "vitest";
 import { createVault, newToken } from "./crypto.ts";
 import { nextWait, staleSince } from "./datasets.ts";
-import { type Core, createCore, migrate, startWorker } from "./index.ts";
+import {
+	type Core,
+	createCore,
+	isTooMany,
+	type Limits,
+	migrate,
+	startWorker,
+} from "./index.ts";
 
 const ADMIN_URL =
 	process.env.TEST_DATABASE_URL ??
@@ -500,6 +507,223 @@ describe("screens", () => {
 		expect(await core.screens.list(org)).toMatchObject([
 			{ name: "Lobby", dashboardId: undefined },
 		]);
+	});
+});
+
+describe("limits", () => {
+	const limits: Limits = {
+		dashboards: 3,
+		datasets: 3,
+		screens: 3,
+		refreshSeconds: 60,
+		pushesPerMinute: 3,
+	};
+	/** Two servers with limits. `core` has none, as on a server of your own. */
+	let servers: [Core, Core];
+	let limited: Core;
+
+	beforeAll(() => {
+		const start = () => createCore({ databaseUrl: url.href, secret, limits });
+		servers = [start(), start()];
+		limited = servers[0];
+	});
+	afterAll(() => Promise.all(servers.map((s) => s.close())));
+
+	async function pairingCode() {
+		const state = await core.screens.state(newToken());
+		if (state.state !== "pairing") throw new Error("Expected a code");
+		return state.code;
+	}
+	const lobby = { name: "Lobby", dashboardId: null };
+	const add = {
+		dashboards: (to: Core, team: string) => to.dashboards.create(team, board()),
+		datasets: (to: Core, team: string) =>
+			to.datasets.create(team, { name: "A", source: fixed(1) }),
+		screens: (to: Core, team: string) => to.screens.addLink(team, lobby),
+	};
+	const KINDS = ["dashboards", "datasets", "screens"] as const;
+
+	/** How many of these worked, and the errors of the others. */
+	async function settle(work: Promise<unknown>[]) {
+		const results = await Promise.allSettled(work);
+		const errors = results.flatMap((r) =>
+			r.status === "rejected" ? [r.reason] : [],
+		);
+		return { worked: results.length - errors.length, errors };
+	}
+
+	it.each(KINDS)(
+		"stops simultaneous requests at the limit of %s",
+		async (kind) => {
+			const { worked, errors } = await settle(
+				Array.from({ length: 12 }, (_, i) =>
+					add[kind](servers[i % 2] as Core, org),
+				),
+			);
+			expect(worked).toBe(3);
+			for (const error of errors) {
+				expect(error.message).toMatch(`room for 3 ${kind} per team`);
+			}
+			expect(await limited[kind].list(org)).toHaveLength(3);
+			expect(await limited.limits.usage(org, kind)).toMatchObject({
+				used: 3,
+				limit: 3,
+				full: expect.stringContaining("to add another"),
+			});
+			// Another team has its own.
+			await add[kind](limited, randomUUID());
+		},
+	);
+
+	it("counts screens that are added by code and by link together", async () => {
+		const codes = await Promise.all([1, 2, 3, 4].map(pairingCode));
+		const { worked } = await settle([
+			...codes.map((code) => limited.screens.add(org, { ...lobby, code })),
+			...codes.map(() => limited.screens.addLink(org, lobby)),
+		]);
+		expect(worked).toBe(3);
+	});
+
+	it("leaves the code working when there is no room, and has room after a removal", async () => {
+		for (let i = 0; i < 3; i++) await add.screens(limited, org);
+		const code = await pairingCode();
+		const adding = () => limited.screens.add(org, { ...lobby, code });
+		await expect(adding()).rejects.toThrow("Remove one");
+		const [first] = await limited.screens.list(org);
+		await limited.screens.remove(org, first?.id ?? "");
+		await adding();
+		expect(await limited.limits.usage(org, "screens")).toMatchObject({
+			used: 3,
+		});
+	});
+
+	it("keeps everything of a team that is over its limits", async () => {
+		const datasetId = await core.datasets.create(org, {
+			name: "A",
+			source: fixed(7),
+		});
+		const dashboardId = await core.dashboards.create(
+			org,
+			board(numberWidget(datasetId)),
+		);
+		const screen = { name: "Lobby", dashboardId };
+		const token = await core.screens.addLink(org, screen);
+		for (const kind of KINDS) {
+			for (let i = 0; i < 4; i++) await add[kind](core, org);
+			await expect(add[kind](limited, org)).rejects.toThrow("room for 3");
+			expect(await limited[kind].list(org)).toHaveLength(5);
+			expect(await limited.limits.usage(org, kind)).toMatchObject({ used: 5 });
+		}
+		await limited.dashboards.publish(org, dashboardId, 1, "user");
+		await limited.dashboards.save(org, dashboardId, 1, board());
+		await limited.datasets.update(org, datasetId, {
+			name: "A",
+			source: fixed(8),
+		});
+		const [first] = await limited.screens.list(org);
+		await limited.screens.update(org, first?.id ?? "", {
+			...screen,
+			name: "Hall",
+		});
+		expect(await limited.screens.state(token)).toMatchObject({
+			state: "showing",
+			screen: "Hall",
+			data: { [datasetId]: { value: 8 } },
+		});
+	});
+
+	it("limits how often new and changed data refreshes", async () => {
+		const every = (refreshSeconds: number, source = json()) => ({
+			name: "A",
+			source,
+			refreshSeconds,
+		});
+		const message = "more often than every 60 seconds";
+		await expect(limited.datasets.create(org, every(30))).rejects.toThrow(
+			message,
+		);
+		const id = await limited.datasets.create(org, every(60));
+		await expect(limited.datasets.update(org, id, every(30))).rejects.toThrow(
+			message,
+		);
+		// Typed data isn't refreshed, so there it means nothing until it changes.
+		await limited.datasets.update(org, id, every(30, fixed(1)));
+		await expect(limited.datasets.update(org, id, every(30))).rejects.toThrow(
+			message,
+		);
+	});
+
+	it("keeps refreshing data as often as it already did", async () => {
+		const input = { name: "A", source: json(), refreshSeconds: 30 };
+		const id = await core.datasets.create(org, input);
+		await limited.datasets.update(org, id, { ...input, name: "B" });
+		expect(await limited.datasets.get(org, id)).toMatchObject({
+			name: "B",
+			refreshSeconds: 30,
+		});
+	});
+
+	async function pushable(team: string) {
+		const id = await limited.datasets.create(team, {
+			name: "A",
+			source: { type: "push", kind: "number" },
+		});
+		return { id, token: await limited.datasets.createPushToken(team, id) };
+	}
+
+	it("limits pushes per team, also when they arrive at different servers at once", async () => {
+		const [one, two] = [await pushable(org), await pushable(org)];
+		const { worked, errors } = await settle(
+			Array.from({ length: 12 }, (_, i) =>
+				(servers[i % 2] as Core).datasets.push((i % 3 ? one : two).token, {
+					value: i,
+				}),
+			),
+		);
+		expect(worked).toBe(3);
+		for (const error of errors) {
+			expect(isTooMany(error) && error.retryAfter).toBeGreaterThan(15);
+			expect(isTooMany(error) && error.retryAfter).toBeLessThanOrEqual(20);
+		}
+		const other = await pushable(randomUUID());
+		expect(await limited.datasets.push(other.token, { value: 1 })).toBe(true);
+	});
+
+	it("takes pushes again after the time it said, and keeps the last value until then", async () => {
+		const { id, token } = await pushable(org);
+		const push = (value: number) => limited.datasets.push(token, { value });
+		for (const value of [1, 2, 3]) await push(value);
+		await expect(push(4)).rejects.toThrow("3 times a minute");
+		expect((await limited.datasets.get(org, id))?.value).toMatchObject({
+			value: 3,
+		});
+		await core.pool.query(
+			`UPDATE "PushLimit" SET "usedUntil" = "usedUntil" - interval '20 seconds' WHERE "orgId" = $1`,
+			[org],
+		);
+		expect(await push(5)).toBe(true);
+		await expect(push(6)).rejects.toThrow("3 times a minute");
+	});
+
+	it("has none on a server of your own", async () => {
+		for (const kind of KINDS) {
+			for (let i = 0; i < 30; i++) await add[kind](core, org);
+			expect(await core.limits.usage(org, kind)).toBeNull();
+		}
+		expect(core.limits.values).toBeNull();
+		const id = await core.datasets.create(org, {
+			name: "A",
+			source: json(),
+			refreshSeconds: 30,
+		});
+		await core.datasets.update(org, id, {
+			name: "A",
+			source: { type: "push", kind: "number" },
+		});
+		const token = await core.datasets.createPushToken(org, id);
+		for (let value = 0; value < 100; value++) {
+			expect(await core.datasets.push(token, { value })).toBe(true);
+		}
 	});
 });
 

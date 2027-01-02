@@ -71,13 +71,15 @@ async function run<T>(
 const id = z.string().min(1).max(64);
 const revision = z.int();
 
+/** Opens the new dashboard. Only returns if it couldn't be made. */
 export async function createDashboard(from: "blank" | "example") {
-	const { orgId } = await requireMember();
-	const created =
+	const result = await run(({ orgId }) =>
 		z.enum(["blank", "example"]).parse(from) === "example"
-			? await createExample(orgId)
-			: await core().dashboards.create(orgId, blankDashboard("New dashboard"));
-	redirect(`/dashboards/${created}`);
+			? createExample(orgId)
+			: core().dashboards.create(orgId, blankDashboard("New dashboard")),
+	);
+	if (result.ok) redirect(`/dashboards/${result.value}`);
+	return result.message;
 }
 
 export async function saveDashboard(

@@ -7,6 +7,29 @@ updates:
     groups:
       npm-dependencies:
         update-types: [minor, patch]
+    # React Native needs one exact React version, and Expo picks both. Upgrade them
+    # together by hand. Security updates still come through.
+    ignore:
+      - dependency-name: "react"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: "react-dom"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: "react-native*"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: "expo*"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
   - package-ecosystem: github-actions
     directory: /
     schedule:

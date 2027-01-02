@@ -47,19 +47,18 @@ often one address can try.
 
 ## What is here
 
-| Path                                   | What it is                                                        |
-| -------------------------------------- | ----------------------------------------------------------------- |
-| [`apps/web`](apps/web)                 | The site at [status-board.io](https://status-board.io)            |
-| [`apps/docs`](apps/docs)               | The documentation, also for running your own server               |
-| [`apps/app`](apps/app)                 | Where you build dashboards, and the API                           |
-| [`apps/player`](apps/player)           | Shows a dashboard in a browser, back to Chromium 85 for older TVs |
-| [`apps/tv`](apps/tv)                   | The app for Android TV and Apple TV                               |
-| [`packages/widgets`](packages/widgets) | The widgets, written once in React Native for every screen        |
-| [`packages/server`](packages/server)   | The database, fetching data and pairing screens                   |
-| [`packages/schema`](packages/schema)   | The dashboard format shared by the builder, server and screens    |
-| [`packages/brand`](packages/brand)     | Logo files                                                        |
-
-The TV app only shows sample data so far.
+| Path                                   | What it is                                                         |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| [`apps/web`](apps/web)                 | The site at [status-board.io](https://status-board.io)             |
+| [`apps/docs`](apps/docs)               | The documentation, also for running your own server                |
+| [`apps/app`](apps/app)                 | Where you build dashboards, and the API                            |
+| [`apps/player`](apps/player)           | Shows a dashboard in a browser, back to Chromium 85 for older TVs  |
+| [`apps/tv`](apps/tv)                   | The app for Android TV and Apple TV                                |
+| [`packages/widgets`](packages/widgets) | The widgets, written once in React Native for every screen         |
+| [`packages/screen`](packages/screen)   | How the player and the TV app pair, stay up to date and go offline |
+| [`packages/server`](packages/server)   | The database, fetching data and pairing screens                    |
+| [`packages/schema`](packages/schema)   | The dashboard format shared by the builder, server and screens     |
+| [`packages/brand`](packages/brand)     | Logo files                                                         |
 
 ## Setup
 
@@ -136,7 +135,12 @@ cd android && ./gradlew :app:assembleRelease
 ```
 
 The app is then in `app/build/outputs/apk/release`. In an emulator, turn on hardware graphics, or it will look much
-slower than a real TV.
+slower than a real TV. To see sample data without a server, set `EXPO_PUBLIC_STEP=20` when you build.
+
+When it starts for the first time, the app asks for a server and then shows a code to type under Screens. Plain HTTP only
+works for addresses in your own network: `10.x.x.x`, `172.16.x.x` to `172.31.x.x`, `192.168.x.x`, `169.254.x.x`, names
+that end in `.local`, and IPv6 addresses that start with `fc`, `fd` or `fe80`. Anything else needs HTTPS. To pair again or
+change the server later, hold the middle button of the remote for 3 seconds.
 
 ### Building the Apple TV app
 

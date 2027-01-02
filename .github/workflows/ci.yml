@@ -153,3 +153,54 @@ jobs:
         run: |
           docker compose logs
           cat "$RUNNER_TEMP/source.log"
+
+  # Needs npm and nothing else from the repo, like someone's own server.
+  installer:
+    name: npm installer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+        with:
+          install: true
+          cache: true
+      # No release has this version, so it can only be the one built here.
+      - run: docker build --tag ghcr.io/status-board/status-board:0.0.0 .
+      - run: npm pack --pack-destination "$RUNNER_TEMP"
+        working-directory: packages/cli
+      - name: Write the files with each supported Node
+        working-directory: ${{ runner.temp }}
+        run: |
+          for node in 22 24 26; do
+            mise exec "node@$node" -- npx --yes --package ./status-board-0.0.0.tgz status-board \
+              --dir "node-$node" --url http://localhost:3000 --no-start
+            test -s "node-$node/.env" && test -s "node-$node/compose.yaml"
+          done
+      - name: Install
+        working-directory: ${{ runner.temp }}
+        run: |
+          npx --yes --package ./status-board-0.0.0.tgz status-board \
+            --dir board --url http://localhost:3000 | tee install.log
+          test "$(stat --format %a board/.env)" = 600
+          if grep --fixed-strings "$(grep --only-matching --perl-regexp '^STATUS_BOARD_SECRET=\K.+' board/.env)" install.log; then
+            echo "::error::It printed the secret."
+            exit 1
+          fi
+          docker compose --project-directory board ps app --format '{{.Image}} {{.Health}}' \
+            | grep --line-regexp "ghcr.io/status-board/status-board:0.0.0 healthy"
+          curl --fail --silent --show-error http://localhost:3000/sign-in | grep "Set up Status Board"
+      - name: Install again
+        working-directory: ${{ runner.temp }}
+        run: |
+          state() { sha256sum board/.env board/compose.yaml; docker ps --quiet --no-trunc; }
+          before=$(state)
+          npx --yes --package ./status-board-0.0.0.tgz status-board --dir board
+          test "$(state)" = "$before"
+          # Another folder would share the database, but not the secret.
+          if npx --yes --package ./status-board-0.0.0.tgz status-board --dir other --url http://localhost:3001; then
+            exit 1
+          fi
+          test ! -e other
+      - if: failure()
+        run: docker compose --project-directory "$RUNNER_TEMP/board" logs

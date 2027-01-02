@@ -1,5 +1,5 @@
 {
-	"name": "status-board",
+	"name": "@status-board/root",
 	"private": true,
 	"license": "MIT",
 	"scripts": {

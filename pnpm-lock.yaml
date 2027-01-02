@@ -99,6 +99,9 @@ importers:
       '@types/react-dom':
         specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.4)
+      qr:
+        specifier: 0.7.3
+        version: 0.7.3
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -344,6 +347,9 @@ importers:
       '@status-board/schema':
         specifier: workspace:*
         version: link:../schema
+      qr:
+        specifier: 0.7.3
+        version: 0.7.3
     devDependencies:
       '@types/node':
         specifier: 26.6.12
@@ -4887,6 +4893,10 @@ packages:
 
   proper-lockfile@4.1.2:
     resolution: {integrity: sha512-TjNPblN4BwAWMXU8s9AEz4JmQxnD1NNL7bNOY/AKUzyamc379FWASUhc/K1pL2noVb+XmZKLL68cjzLsiOAMaA==}
+
+  qr@0.7.3:
+    resolution: {integrity: sha512-+qegIu09374TZnkVJL2ABO2j+vxTVC5Kdf0pb8OP27nAIckRaewMEvNKnMCZJlYmf5Tphs7hEThfwZQ6MMvPmQ==}
+    engines: {node: '>= 20.19.0'}
 
   quansync@1.0.0:
     resolution: {integrity: sha512-5xZacEEufv3HSTPQuchrvV6soaiACMFnq1H8wkVioctoH3TRha9Sz66lOxRwPK/qZj7HPiSveih9yAyh98gvqA==}
@@ -10329,6 +10339,8 @@ snapshots:
       graceful-fs: 4.2.12
       retry: 0.12.0
       signal-exit: 3.0.7
+
+  qr@0.7.3: {}
 
   quansync@1.0.0: {}
 

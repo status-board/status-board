@@ -3,10 +3,16 @@ import type { View } from "./connection.ts";
 import { Drift } from "./Drift.tsx";
 import { Code, Message, Offline } from "./Message.tsx";
 
-type Props = { view: View | undefined; width: number; height: number };
+type Props = {
+	view: View | undefined;
+	/** The address of the server, such as https://app.status-board.io. */
+	server: string;
+	width: number;
+	height: number;
+};
 
 /** Everything a screen can show, from its code to its dashboard. */
-export function Screen({ view, ...size }: Props) {
+export function Screen({ view, server, ...size }: Props) {
 	const screen = view?.screen;
 	if (!screen) {
 		return (
@@ -15,7 +21,9 @@ export function Screen({ view, ...size }: Props) {
 			</Message>
 		);
 	}
-	if (screen.state === "pairing") return <Code {...size} code={screen.code} />;
+	if (screen.state === "pairing") {
+		return <Code {...size} code={screen.code} server={server} />;
+	}
 	if (screen.state === "busy") {
 		return (
 			<Message {...size}>

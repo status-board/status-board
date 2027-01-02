@@ -10,10 +10,17 @@ type Props = {
 	/** Nobody has an account yet, so this visitor sets up the server. */
 	firstUser: boolean;
 	canSignUp: boolean;
+	/** Where to go afterwards. */
+	next?: string;
 	invitation?: { id: string; email: string; team: string; inviter: string };
 };
 
-export function SignIn({ firstUser, canSignUp, invitation }: Props) {
+export function SignIn({
+	firstUser,
+	canSignUp,
+	next = "/",
+	invitation,
+}: Props) {
 	const [creating, setCreating] = useState(firstUser || !!invitation);
 	const [problem, setProblem] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -36,7 +43,7 @@ export function SignIn({ firstUser, canSignUp, invitation }: Props) {
 				},
 			);
 			if (response.ok) {
-				location.assign("/");
+				location.assign(next);
 				return;
 			}
 			const reply = await response.json().catch(() => null);

@@ -16,6 +16,7 @@ import { countLines, fitText } from "./fitText.ts";
 import { formatNumber, formatTick } from "./format.ts";
 import { boardArea, screenUnit, widgetRect } from "./layout.ts";
 import { difference } from "./NumberWidget.tsx";
+import { qrPath } from "./QrCode.tsx";
 import { byUrgency } from "./StatusWidget.tsx";
 import { sampleDashboard, sampleData } from "./sample.ts";
 import { visibleRows } from "./visibleRows.ts";
@@ -417,4 +418,13 @@ it("uses the dashboard's theme", () => {
 	expect(html).toContain("rgba(227,232,237,1.00)");
 	expect(html).toContain("#1f6fd0");
 	expect(html).not.toContain("Engineering (sample data)");
+});
+
+describe("QR code", () => {
+	it("draws dark squares that touch in one piece", () => {
+		const rows = ["##.#", "....", ".###"].map((row) =>
+			Array.from(row, (square) => square === "#"),
+		);
+		expect(qrPath(rows)).toBe("M0 0h2v1H0zM3 0h1v1H3zM1 2h3v1H1z");
+	});
 });

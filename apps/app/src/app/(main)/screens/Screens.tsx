@@ -25,11 +25,13 @@ type Props = {
 	dashboards: Choice[];
 	usage: Usage | null;
 	address: string;
+	/** The code to fill in. Empty for someone who came to type one. */
+	code: string | undefined;
 };
 
 const EVERY = 10_000;
 
-export function Screens({ screens, dashboards, usage, address }: Props) {
+export function Screens({ screens, dashboards, usage, address, code }: Props) {
 	const router = useRouter();
 	const [problem, setProblem] = useState("");
 
@@ -51,8 +53,19 @@ export function Screens({ screens, dashboards, usage, address }: Props) {
 		}
 	}
 
+	const form = (
+		<AddScreen
+			dashboards={dashboards}
+			address={address}
+			full={usage?.full ?? null}
+			given={code ?? ""}
+		/>
+	);
+
 	return (
 		<div className="grid gap-x-16 gap-y-12 lg:grid-cols-[3fr_2fr]">
+			{/* Whoever came to add a screen shouldn't have to look for the form. */}
+			{code !== undefined && form}
 			<section>
 				<div className="flex flex-wrap items-baseline gap-x-4">
 					<h1 className="font-semibold text-3xl">Screens</h1>
@@ -124,11 +137,7 @@ export function Screens({ screens, dashboards, usage, address }: Props) {
 					<Problem>{problem}</Problem>
 				</div>
 			</section>
-			<AddScreen
-				dashboards={dashboards}
-				address={address}
-				full={usage?.full ?? null}
-			/>
+			{code === undefined && form}
 		</div>
 	);
 }
@@ -137,15 +146,18 @@ function AddScreen({
 	dashboards,
 	address,
 	full,
+	given,
 }: {
 	dashboards: Choice[];
 	address: string;
 	/** Why there can't be more screens, if so. */
 	full: string | null;
+	given: string;
 }) {
 	const [how, setHow] = useState<"code" | "link">("code");
 	const [name, setName] = useState("");
-	const [code, setCode] = useState("");
+	const filled = `${given.slice(0, 3)} ${given.slice(3)}`.trim();
+	const [code, setCode] = useState(filled);
 	const [dashboardId, setDashboardId] = useState(dashboards[0]?.id ?? "");
 	const [problem, setProblem] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -177,7 +189,7 @@ function AddScreen({
 	}
 
 	return (
-		<section className="lg:pt-2">
+		<section className="lg:order-last lg:pt-2">
 			<h2 className="font-semibold text-xl">Add a screen</h2>
 			{full && <p className="mt-4 leading-relaxed">{full}</p>}
 			<form
@@ -207,17 +219,25 @@ function AddScreen({
 				{how === "code" && (
 					<>
 						<p className="text-muted leading-relaxed">
-							On the screen, open{" "}
-							<strong className="break-all text-ink">
-								{address.replace(/^https?:\/\//, "")}
-							</strong>{" "}
-							in the web browser. It shows a code.
+							{code && code === filled ? (
+								"Only add it if this is the code on your screen."
+							) : (
+								<>
+									On the screen, open{" "}
+									<strong className="break-all text-ink">
+										{address.replace(/^https?:\/\//, "")}
+									</strong>{" "}
+									in the web browser. It shows a code.
+								</>
+							)}
 						</p>
 						<Field label="Code">
 							<input
 								className="field text-2xl! uppercase tracking-widest"
 								value={code}
 								autoComplete="off"
+								autoCapitalize="characters"
+								spellCheck={false}
 								maxLength={9}
 								required
 								onChange={(e) => setCode(e.target.value)}

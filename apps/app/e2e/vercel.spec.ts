@@ -1,7 +1,12 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
-import { blankDashboard, type Core, createCore } from "@status-board/server";
+import {
+	BETA_LIMITS,
+	blankDashboard,
+	type Core,
+	createCore,
+} from "@status-board/server";
 import { databaseOf } from "./database";
 
 let site: Server;
@@ -74,4 +79,32 @@ test("data is refreshed when a screen asks, and not by the server itself", async
 		.poll(async () => (await ask()).data[datasetId])
 		.toMatchObject({ kind: "number", value: 37 });
 	expect(asked).toBe(1);
+});
+
+test("a script that sends too much is told how long to wait", async ({
+	request,
+}) => {
+	const id = await core.datasets.create("busy", {
+		name: "Sent in",
+		source: { type: "push", kind: "number" },
+	});
+	const token = await core.datasets.createPushToken("busy", id);
+	const send = () =>
+		request.post("/api/push", {
+			headers: { authorization: `Bearer ${token}` },
+			data: { value: 1 },
+		});
+	const first = await send();
+	expect(first.status()).toBe(200);
+	// A few more than fit, because some room comes back in the meantime.
+	const rest = await Promise.all(
+		Array.from({ length: BETA_LIMITS.pushesPerMinute * 2 }, send),
+	);
+	const refused = rest.filter((r) => r.status() === 429);
+	expect(refused.length).toBeGreaterThan(0);
+	expect(rest.filter((r) => r.status() === 200).length).toBeGreaterThan(0);
+	for (const answer of refused) {
+		expect(Number(answer.headers()["retry-after"])).toBeGreaterThan(0);
+		expect((await answer.json()).message).toContain("times a minute");
+	}
 });

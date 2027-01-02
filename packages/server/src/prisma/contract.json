@@ -20,6 +20,10 @@
       "model": "Pairing",
       "namespace": "public"
     },
+    "PushLimit": {
+      "model": "PushLimit",
+      "namespace": "public"
+    },
     "Screen": {
       "model": "Screen",
       "namespace": "public"
@@ -450,6 +454,40 @@
               },
               "namespaceId": "public",
               "table": "Pairing"
+            }
+          },
+          "PushLimit": {
+            "fields": {
+              "orgId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "usedUntil": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "orgId": {
+                  "column": "orgId"
+                },
+                "usedUntil": {
+                  "column": "usedUntil"
+                }
+              },
+              "namespaceId": "public",
+              "table": "PushLimit"
             }
           },
           "Screen": {
@@ -913,6 +951,31 @@
                 }
               ]
             },
+            "PushLimit": {
+              "columns": {
+                "orgId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "usedUntil": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "orgId"
+                ]
+              },
+              "uniques": []
+            },
             "Screen": {
               "columns": {
                 "createdAt": {
@@ -1020,7 +1083,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "219befbf2e249352a3db0b3be309733e2431474b43f293181f51bb4949eef9ec"
+    "storageHash": "cceda91f790bed26224508d7e2a9d3b3e32b9f9c51c37492e8ab6cb5cba80117"
   },
   "execution": {
     "executionHash": "ede122917dee6628adfaaceba930e9a48e67f3e7aa9e862f8eb2ca60096de96e",

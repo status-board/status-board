@@ -1,10 +1,10 @@
-import { isUserError } from "@status-board/server";
+import { isTooMany, isUserError } from "@status-board/server";
 import { core } from "@/lib/core";
 
 const MAX_BYTES = 256 * 1024;
 
-const answer = (status: number, message: string) =>
-	Response.json({ message }, { status });
+const answer = (status: number, message: string, headers?: HeadersInit) =>
+	Response.json({ message }, { status, ...(headers && { headers }) });
 
 async function readBody(request: Request): Promise<string | null> {
 	if (!request.body) return "";
@@ -36,6 +36,11 @@ export async function POST(request: Request) {
 			? answer(200, "Saved")
 			: answer(401, "That token doesn't work. It may have been replaced.");
 	} catch (error) {
+		if (isTooMany(error)) {
+			return answer(429, error.message, {
+				"retry-after": String(error.retryAfter),
+			});
+		}
 		if (isUserError(error)) return answer(422, error.message);
 		throw error;
 	}

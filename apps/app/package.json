@@ -12,6 +12,7 @@
 		"test": "vitest run src",
 		"test:e2e": "playwright test",
 		"test:upgrade": "playwright test --config upgrade/playwright.config.ts",
+		"pictures": "node scripts/pictures.ts",
 		"typecheck": "next typegen && tsc"
 	},
 	"dependencies": {

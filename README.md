@@ -112,6 +112,8 @@ nothing runs there between requests:
 - A production deploy updates the database, as its last step. The version before it keeps running for a moment, so a
   migration has to work with both. Set `DATABASE_URL_UNPOOLED` if `DATABASE_URL` goes through a connection pooler.
 
+[docs/monitoring.md](docs/monitoring.md) says how to watch it, and what to do when something breaks.
+
 ### Changing the database
 
 Edit `packages/server/src/prisma/contract.prisma`, then run this in `packages/server`. Your own server applies

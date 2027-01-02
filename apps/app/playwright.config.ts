@@ -48,6 +48,7 @@ export default defineConfig({
 			...(name === "vercel" && {
 				VERCEL: "1",
 				VERCEL_ENV: "production",
+				VERCEL_GIT_COMMIT_SHA: "0123abc",
 				CLERK_SECRET_KEY: "sk_test_not_a_real_key",
 				NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: `pk_test_${btoa("example.clerk.accounts.dev$")}`,
 			}),

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Refreshed } from "./datasets.ts";
 import { createRefresher } from "./worker.ts";
 
 beforeEach(() => {
@@ -58,5 +59,45 @@ describe("refreshing between requests", () => {
 		vi.setSystemTime(Date.now() + 2000);
 		await refresh();
 		expect(refreshNext).toHaveBeenCalledTimes(2);
+	});
+
+	it("counts what worked, and what was late while people were looking", async () => {
+		vi.stubEnv("VERCEL", "1");
+		const log = vi.spyOn(console, "log").mockImplementation(() => {});
+		const minute = 60_000;
+		let results: [Refreshed["outcome"], waited: number][] = [];
+		const refresh = createRefresher({
+			async refreshNext(done) {
+				const [next, ...rest] = results;
+				if (!next) return false;
+				results = rest;
+				const began = Date.now();
+				done?.({ outcome: next[0], due: began - next[1], began });
+				return true;
+			},
+		});
+		const numbers = () => JSON.parse(log.mock.lastCall?.[0]);
+
+		// Nobody looked for a while, so everything has been waiting.
+		results = [
+			["worked", 600 * minute],
+			["failed", 600 * minute],
+		];
+		await refresh();
+		expect(numbers()).toMatchObject({ worked: 1, failed: 1, late: 0 });
+		for (let i = 0; i < 5; i++) {
+			vi.setSystemTime(Date.now() + minute);
+			await refresh();
+		}
+		expect(log).toHaveBeenCalledOnce();
+
+		results = [
+			["worked", 0.5 * minute],
+			["broken", 2 * minute],
+		];
+		vi.setSystemTime(Date.now() + minute);
+		await refresh();
+		expect(numbers()).toMatchObject({ worked: 1, broken: 1, late: 1 });
+		vi.unstubAllEnvs();
 	});
 });

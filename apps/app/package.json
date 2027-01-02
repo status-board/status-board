@@ -5,9 +5,9 @@
 	"license": "MIT",
 	"type": "module",
 	"scripts": {
-		"dev": "next dev --port 3002",
+		"dev": "node scripts/dev.mjs",
 		"build": "next build && node scripts/assemble.mjs",
-		"start": "PORT=3002 node .next/standalone/apps/app/server.js",
+		"start": "PORT=3002 node --env-file-if-exists=../../.env .next/standalone/apps/app/server.js",
 		"test": "vitest run src",
 		"test:e2e": "playwright test",
 		"typecheck": "next typegen && tsc"

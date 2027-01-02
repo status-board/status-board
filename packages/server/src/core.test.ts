@@ -1,7 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { fileURLToPath } from "node:url";
 import { type Dashboard, dashboard, type Source } from "@status-board/schema";
 import { Client } from "pg";
 import {
@@ -15,7 +16,7 @@ import {
 } from "vitest";
 import { createVault, newToken } from "./crypto.ts";
 import { nextWait, staleSince } from "./datasets.ts";
-import { type Core, createCore, startWorker } from "./index.ts";
+import { type Core, createCore, migrate, startWorker } from "./index.ts";
 
 const ADMIN_URL =
 	process.env.TEST_DATABASE_URL ??
@@ -30,6 +31,10 @@ async function admin(sql: string) {
 	await client.query(sql);
 	await client.end();
 }
+
+const migrationsDir = fileURLToPath(new URL("../migrations", import.meta.url));
+const MIGRATIONS = readdirSync(`${migrationsDir}/app`).length;
+const update = () => migrate({ databaseUrl: url.href, migrationsDir });
 
 const secret = "a secret that is only used in these tests";
 let core: Core;
@@ -47,9 +52,9 @@ const server = createServer(async (req, res) => {
 
 beforeAll(async () => {
 	await admin(`CREATE DATABASE ${name}`);
-	execFileSync("pnpm", ["prisma", "db", "migrate", "--db", url.href], {
-		stdio: "pipe",
-	});
+	// As when two servers start together.
+	const applied = await Promise.all([update(), update()]);
+	expect(applied.toSorted()).toEqual([0, MIGRATIONS]);
 	core = createCore({
 		databaseUrl: url.href,
 		secret,
@@ -181,7 +186,9 @@ describe("datasets", () => {
 		expect(await core.datasets.refreshNext()).toBe(false);
 
 		reply = () => ({ status: 500 });
-		await core.pool.query('UPDATE "Dataset" SET "nextRefreshAt" = now()');
+		await core.pool.query(
+			'UPDATE "Dataset" SET "nextRefreshAt" = now() - interval \'1 second\'',
+		);
 		await core.datasets.refreshNext();
 		expect(await core.datasets.get(org, id)).toMatchObject({
 			value: { value: 1 },
@@ -261,11 +268,11 @@ describe("datasets", () => {
 			url: site.replace("127.0.0.1", "localhost"),
 		} as Extract<Source, { type: "json" }>;
 		for (const attempt of [
-			core.datasets.tryOut(org, { source: elsewhere }, id),
-			core.datasets.look(org, { url: `${elsewhere.url}` }, id),
-			core.datasets.update(org, id, { name: "A", source: elsewhere }),
+			() => core.datasets.tryOut(org, { source: elsewhere }, id),
+			() => core.datasets.look(org, { url: elsewhere.url }, id),
+			() => core.datasets.update(org, id, { name: "A", source: elsewhere }),
 		]) {
-			await expect(attempt).rejects.toThrow("enter the headers again");
+			await expect(attempt()).rejects.toThrow("enter the headers again");
 		}
 		expect(sent).toEqual({});
 		// Another path on the same site is fine.

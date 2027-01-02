@@ -8,9 +8,12 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
+	// Otherwise Next.js writes an AGENTS.md file.
 	agentRules: false,
+	experimental: { agentUpgrade: false },
 	poweredByHeader: false,
 	output: "standalone",
+	outputFileTracingIncludes: { "/*": ["../../packages/server/migrations/**"] },
 	outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
 	transpilePackages: [
 		"@status-board/schema",

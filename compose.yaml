@@ -1,0 +1,34 @@
+# Runs Status Board on your own server. See "Run it yourself" in README.md.
+name: status-board
+
+services:
+  app:
+    build: .
+    image: status-board
+    restart: unless-stopped
+    ports: ["${STATUS_BOARD_PORT:-3000}:3000"]
+    environment:
+      DATABASE_URL: postgres://postgres:status-board@db:5432/postgres
+      STATUS_BOARD_SECRET: ${STATUS_BOARD_SECRET:?Set it in .env. Make one with openssl rand -base64 32}
+      STATUS_BOARD_URL: ${STATUS_BOARD_URL:?Set it in .env to the address people and screens use}
+      STATUS_BOARD_ALLOW_PRIVATE_NETWORK: ${STATUS_BOARD_ALLOW_PRIVATE_NETWORK:-false}
+      STATUS_BOARD_OPEN_SIGN_UP: ${STATUS_BOARD_OPEN_SIGN_UP:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Only the app can reach it, because it publishes no port.
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: status-board
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U postgres
+      interval: 2s
+      retries: 30
+
+volumes:
+  db:

@@ -10,6 +10,7 @@ export { TOKEN } from "./connectors/index.ts";
 export { blankDashboard } from "./dashboards.ts";
 export { type DatasetInput, datasetInput } from "./datasets.ts";
 export { isConflict, isUserError, UserError } from "./errors.ts";
+export { migrate } from "./migrate.ts";
 export { startWorker } from "./worker.ts";
 
 export type Settings = {

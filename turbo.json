@@ -16,7 +16,12 @@
 		},
 		"dev": {
 			"cache": false,
-			"persistent": true
+			"persistent": true,
+			"passThroughEnv": ["DATABASE_URL", "STATUS_BOARD_*"]
+		},
+		"test:e2e": {
+			"dependsOn": ["build"],
+			"env": ["TEST_DATABASE_URL"]
 		}
 	}
 }

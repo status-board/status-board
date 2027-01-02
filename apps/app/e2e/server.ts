@@ -1,12 +1,11 @@
 // Starts the built app on a new, empty database, and removes the database after.
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { Client } from "pg";
 
-const admin = process.env.TEST_DATABASE_URL;
-if (!admin) {
-	throw new Error("Set TEST_DATABASE_URL to a Postgres server for tests.");
-}
+const admin =
+	process.env.TEST_DATABASE_URL ??
+	"postgres://postgres:postgres@127.0.0.1:5432/postgres";
 
 const name = `status_board_e2e_${process.pid}`;
 async function run(sql: string) {
@@ -39,11 +38,6 @@ async function stop(code: number) {
 }
 
 try {
-	execFileSync("pnpm", ["run", "db:migrate"], {
-		cwd: path("../../../packages/server"),
-		env,
-		stdio: "inherit",
-	});
 	const server = spawn(
 		process.execPath,
 		[path("../.next/standalone/apps/app/server.js")],

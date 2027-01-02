@@ -4,7 +4,13 @@ import { defineConfig, devices } from "@playwright/test";
 const files = [
 	{ name: "whole-path", port: 3102 },
 	{ name: "people", port: 3103 },
-].map((file) => ({ ...file, url: `http://127.0.0.1:${file.port}` }));
+	// Needs the keys of a Clerk development application, so CI leaves it out.
+	...(process.env.CLERK_SECRET_KEY ? [{ name: "hosted", port: 3104 }] : []),
+].map((file) => ({
+	...file,
+	// Next.js mixes up 127.0.0.1 and localhost when Clerk passes a request on.
+	url: `http://${file.name === "hosted" ? "localhost" : "127.0.0.1"}:${file.port}`,
+}));
 
 /** Runs against the built app, so build it first. */
 export default defineConfig({
@@ -28,7 +34,15 @@ export default defineConfig({
 		name,
 		command: "node e2e/server.ts",
 		url: `${url}/api/health`,
-		env: { PORT: String(port), STATUS_BOARD_URL: url },
+		env: {
+			PORT: String(port),
+			STATUS_BOARD_URL: url,
+			NEXT_PUBLIC_CLERK_TELEMETRY_DISABLED: "1",
+			...(name !== "hosted" && {
+				CLERK_SECRET_KEY: "",
+				NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "",
+			}),
+		},
 		// Lets the script remove its database.
 		gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
 		stdout: "pipe",

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { signOut } from "@/app/actions";
 import { SignIn } from "@/app/sign-in/SignIn";
 import { Button, Note } from "@/components/ui";
 import { getMember } from "@/lib/auth";
 import { findInvitation } from "@/lib/auth/better-auth";
+import { settings } from "@/lib/settings";
 
 export const metadata: Metadata = {
 	title: "Join",
@@ -17,6 +19,7 @@ export default async function Page({
 }: {
 	params: Promise<{ id: string }>;
 }) {
+	if (settings().hosted) notFound();
 	const invitation = await findInvitation((await params).id);
 	if (!invitation) {
 		return (

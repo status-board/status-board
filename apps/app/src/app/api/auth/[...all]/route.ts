@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth/better-auth";
+import { settings } from "@/lib/settings";
 
 /**
  * All that the sign-in and password forms need. Everything else goes through our own code,
@@ -11,7 +12,7 @@ const OPEN = [
 ];
 
 export function POST(request: Request) {
-	return OPEN.includes(new URL(request.url).pathname)
+	return !settings().hosted && OPEN.includes(new URL(request.url).pathname)
 		? auth().handler(request)
 		: new Response(null, { status: 404 });
 }

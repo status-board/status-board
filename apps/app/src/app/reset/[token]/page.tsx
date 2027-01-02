@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Note } from "@/components/ui";
 import { findReset } from "@/lib/auth/better-auth";
+import { settings } from "@/lib/settings";
 import { NewPassword } from "./NewPassword";
 
 export const metadata: Metadata = {
@@ -15,6 +17,7 @@ export default async function Page({
 }: {
 	params: Promise<{ token: string }>;
 }) {
+	if (settings().hosted) notFound();
 	const { token } = await params;
 	const found = await findReset(token);
 	if (!found) {

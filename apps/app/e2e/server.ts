@@ -24,7 +24,8 @@ const env = {
 	STATUS_BOARD_SECRET: "only-for-the-end-to-end-tests-0123456789",
 	// The tests serve data from this computer.
 	STATUS_BOARD_ALLOW_PRIVATE_NETWORK: "true",
-	HOSTNAME: "127.0.0.1",
+	HOSTNAME: new URL(process.env.STATUS_BOARD_URL ?? "http://127.0.0.1")
+		.hostname,
 };
 const path = (relative: string) =>
 	fileURLToPath(new URL(relative, import.meta.url));

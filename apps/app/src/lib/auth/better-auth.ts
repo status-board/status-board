@@ -117,6 +117,8 @@ type Auth = ReturnType<typeof create>;
 let cached: Auth | undefined;
 
 export function auth(): Auth {
+	// A way in that Clerk doesn't know about would be a hole.
+	if (settings().hosted) throw new Error("Clerk handles signing in here.");
 	cached ??= create();
 	return cached;
 }

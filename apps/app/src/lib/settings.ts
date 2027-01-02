@@ -12,6 +12,8 @@ const environment = z.object({
 	STATUS_BOARD_URL: z.url().default("http://localhost:3002"),
 	STATUS_BOARD_ALLOW_PRIVATE_NETWORK: flag,
 	STATUS_BOARD_OPEN_SIGN_UP: flag,
+	CLERK_SECRET_KEY: z.string().optional(),
+	NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().optional(),
 });
 
 function read() {
@@ -21,12 +23,17 @@ function read() {
 		throw new Error(`These settings are missing or wrong: ${names}`);
 	}
 	const env = parsed.data;
+	if (!env.CLERK_SECRET_KEY !== !env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
+		throw new Error("Clerk needs both of its keys, or neither.");
+	}
 	return {
 		databaseUrl: env.DATABASE_URL,
 		secret: env.STATUS_BOARD_SECRET,
 		url: new URL(env.STATUS_BOARD_URL).origin,
 		allowPrivateNetwork: env.STATUS_BOARD_ALLOW_PRIVATE_NETWORK,
 		openSignUp: env.STATUS_BOARD_OPEN_SIGN_UP,
+		/** People sign in with Clerk, as on the hosted version, not with our own accounts. */
+		hosted: !!env.CLERK_SECRET_KEY,
 	};
 }
 

@@ -5,6 +5,7 @@ import { getMigrations } from "better-auth/db/migration";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins/organization";
 import { PostgresDialect } from "kysely";
+import { addressHeader } from "../address";
 import { core } from "../core";
 import { settings } from "../settings";
 import { INVITATION_HEADER } from "./invitation";
@@ -27,6 +28,7 @@ function create() {
 			schemaName: SCHEMA,
 		},
 		telemetry: { enabled: false },
+		advanced: { ipAddress: { ipAddressHeaders: [addressHeader()] } },
 		emailAndPassword: {
 			enabled: true,
 			minPasswordLength: 10,

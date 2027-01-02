@@ -27,7 +27,7 @@ function Player() {
 	);
 	useEffect(() => reloadOnUpdate(), []);
 
-	return <Screen {...size} view={view} />;
+	return <Screen {...size} view={view} server={location.origin} />;
 }
 
 // For testing without a server: ?step=20 holds the sample data still, and

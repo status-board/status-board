@@ -111,7 +111,7 @@ function Connected({ server, onChoose }: Props) {
 					</Message>
 				}
 			>
-				<Screen {...size} view={view} />
+				<Screen {...size} view={view} server={server} />
 			</Guard>
 			{view && state !== "showing" && <Hint server={server} />}
 			<Pressable

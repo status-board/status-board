@@ -18,7 +18,8 @@ docker compose up --detach --build
 ```
 
 Use the address that people and screens will open for `STATUS_BOARD_URL`, or signing in won't work. Open it, and the first
-account you make runs the server. To show a dashboard, open `/screen` on a TV and type the code it shows under Screens.
+account you make runs the server. To show a dashboard, open `/screen` on a TV and scan the QR code with your phone, or open
+`/pair` and type the code.
 
 | Setting                              | What it does                                                |
 | ------------------------------------ | ----------------------------------------------------------- |
@@ -218,7 +219,7 @@ slower than a real TV. To see sample data without a server, set `EXPO_PUBLIC_STE
 picture still. Otherwise it moves by one pixel a minute, in the browser player too, to protect the screen from burn-in.
 Gradle doesn't notice when you change that setting, so add `--rerun-tasks` to the build then.
 
-When it starts for the first time, the app asks for a server and then shows a code to type under Screens. Plain HTTP only
+When it starts for the first time, the app asks for a server and then shows a QR code to scan, and a code to type under Screens. Plain HTTP only
 works for addresses in your own network: `10.x.x.x`, `172.16.x.x` to `172.31.x.x`, `192.168.x.x`, `169.254.x.x`, names
 that end in `.local`, and IPv6 addresses that start with `fc`, `fd` or `fe80`. Anything else needs HTTPS. To pair again or
 change the server later, hold the middle button of the remote for 3 seconds.

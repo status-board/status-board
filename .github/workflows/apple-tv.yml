@@ -1,0 +1,48 @@
+name: Apple TV
+
+# Needs a Mac and takes about 10 minutes, so it only runs when something the TV
+# app is made of changes.
+on:
+  pull_request:
+    paths:
+      - apps/tv/**
+      - packages/schema/**
+      - packages/widgets/**
+      - pnpm-lock.yaml
+      - .github/workflows/apple-tv.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-tv-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Apple TV simulator
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/tv
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+        with:
+          install: true
+          cache: true
+      - run: pnpm install --frozen-lockfile --filter "@status-board/tv..."
+      - run: pnpm prebuild:apple-tv
+      - run: pnpm build:apple-tv
+        env:
+          # Holds the sample data still, so pictures can be compared.
+          EXPO_PUBLIC_STEP: 20
+      # Fails if the app stops or the dashboard doesn't appear.
+      - run: node apple-tv.ts
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apple-tv
+          path: apps/tv/apple-tv.png

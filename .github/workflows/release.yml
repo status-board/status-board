@@ -1,0 +1,117 @@
+# Publishes the Docker image when a version tag is pushed, such as v3.0.0.
+name: Release
+
+on:
+  push:
+    # Everything before v3 belongs to the old framework, see the legacy branch.
+    tags: ["v[3-9].*", "v[1-9][0-9]+.*"]
+
+permissions: {}
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  version:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - id: tag
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v([3-9]|[1-9][0-9]+)\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Use a tag such as v3.0.0 or v3.1.0-beta.1, not $GITHUB_REF_NAME."
+            exit 1
+          fi
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+  ci:
+    name: CI
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  # Each kind of processor builds its own, because emulating one is very slow.
+  # Nobody sees these until the last job gives them a tag.
+  build:
+    name: Build for ${{ matrix.arch }}
+    needs: [version, ci]
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      amd64: ${{ steps.push.outputs.amd64 }}
+      arm64: ${{ steps.push.outputs.arm64 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+        env:
+          TOKEN: ${{ github.token }}
+      - id: push
+        run: |
+          docker buildx create --use
+          docker buildx build . \
+            --platform "linux/$ARCH" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --output "type=image,name=$IMAGE,push=true,push-by-digest=true,name-canonical=true" \
+            --metadata-file "$RUNNER_TEMP/build.json"
+          echo "$ARCH=$(jq --raw-output '."containerimage.digest"' "$RUNNER_TEMP/build.json")" >> "$GITHUB_OUTPUT"
+        env:
+          ARCH: ${{ matrix.arch }}
+          VERSION: ${{ needs.version.outputs.version }}
+
+  publish:
+    name: Publish
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    steps:
+      - run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+        env:
+          TOKEN: ${{ github.token }}
+      # "latest" is the highest stable version, so a beta or a fix for an older
+      # version doesn't move it.
+      - id: publish
+        run: |
+          all=$(git ls-remote --tags --refs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY")
+          newest=$(grep -oP 'refs/tags/v\K([3-9]|[1-9][0-9]+)\.[0-9]+\.[0-9]+$' <<< "$all" | sort --version-sort | tail -1)
+          tags=(--tag "$IMAGE:$VERSION")
+          if [ "$VERSION" = "$newest" ]; then tags+=(--tag "$IMAGE:latest"); fi
+          docker buildx imagetools create "${tags[@]}" "$IMAGE@$AMD64" "$IMAGE@$ARM64"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          AMD64: ${{ needs.build.outputs.amd64 }}
+          ARM64: ${{ needs.build.outputs.arm64 }}
+
+  # GitHub keeps a new package private until someone changes that by hand.
+  public:
+    name: Anyone can download it
+    needs: [version, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          if ! docker manifest inspect "$IMAGE:$VERSION"; then
+            echo "::error::Make the package public in its settings on GitHub, then run this job again."
+            exit 1
+          fi
+        env:
+          VERSION: ${{ needs.version.outputs.version }}

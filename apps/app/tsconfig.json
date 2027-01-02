@@ -14,6 +14,7 @@
 		"src",
 		"*.ts",
 		"e2e",
+		"upgrade",
 		"scripts",
 		".next/types/**/*.ts",
 		".next/dev/types/**/*.ts"

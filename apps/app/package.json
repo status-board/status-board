@@ -11,6 +11,7 @@
 		"start": "PORT=3002 node --env-file-if-exists=../../.env .next/standalone/apps/app/server.js",
 		"test": "vitest run src",
 		"test:e2e": "playwright test",
+		"test:upgrade": "playwright test --config upgrade/playwright.config.ts",
 		"pictures": "node scripts/pictures.ts",
 		"typecheck": "next typegen && tsc"
 	},

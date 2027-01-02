@@ -1,5 +1,5 @@
 import { dashboard } from "@status-board/schema";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EXAMPLE, fromText, parseRows, TYPED_KINDS, toText } from "./data/csv";
 import { pathFor } from "./data/paths";
 import { addWidget, fitInGrid, place, smallestGrid } from "./editor/edit";
@@ -177,8 +177,20 @@ describe("client address", () => {
 		["unknown", null],
 		["", null],
 	])("reads %j as %j", (header, expected) => {
+		vi.stubEnv("FLY_APP_NAME", "");
 		const headers = new Headers({ "x-forwarded-for": header });
 		expect(clientAddress(headers)).toBe(expected);
+		vi.unstubAllEnvs();
+	});
+
+	it("has a header of its own on Fly.io", () => {
+		vi.stubEnv("FLY_APP_NAME", "my-status-board");
+		const headers = new Headers({
+			"x-forwarded-for": "203.0.113.7, 198.51.100.1",
+			"fly-client-ip": "203.0.113.7",
+		});
+		expect(clientAddress(headers)).toBe("203.0.113.7");
+		vi.unstubAllEnvs();
 	});
 
 	it("is unknown without the header", () => {

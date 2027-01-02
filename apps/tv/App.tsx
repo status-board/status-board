@@ -1,10 +1,9 @@
 import { Exo_400Regular } from "@expo-google-fonts/exo/400Regular";
 import { Exo_600SemiBold } from "@expo-google-fonts/exo/600SemiBold";
-import { Board, font } from "@status-board/widgets";
-import { sampleDashboard, useSampleData } from "@status-board/widgets/sample";
+import { font } from "@status-board/widgets";
 import { useFonts } from "expo-font";
-import { useKeepAwake } from "expo-keep-awake";
-import { StatusBar, useWindowDimensions } from "react-native";
+import { StatusBar } from "react-native";
+import { Example } from "./src/Example.tsx";
 import { Tv } from "./src/Tv.tsx";
 
 // For testing without a server: EXPO_PUBLIC_STEP=20 holds the sample data still, and
@@ -18,19 +17,7 @@ const options = {
 
 const useSample = options.step !== undefined || options.every !== undefined;
 
-function Sample() {
-	const size = useWindowDimensions();
-	return (
-		<Board
-			{...size}
-			dashboard={sampleDashboard}
-			data={useSampleData(options)}
-		/>
-	);
-}
-
 export function App() {
-	useKeepAwake();
 	const [loaded, error] = useFonts({
 		[font.regular]: Exo_400Regular,
 		[font.semibold]: Exo_600SemiBold,
@@ -40,7 +27,7 @@ export function App() {
 	return (
 		<>
 			<StatusBar hidden />
-			{useSample ? <Sample /> : <Tv />}
+			{useSample ? <Example {...options} /> : <Tv />}
 		</>
 	);
 }

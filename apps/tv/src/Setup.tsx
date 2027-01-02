@@ -2,7 +2,8 @@ import { font } from "@status-board/widgets";
 import { fetch } from "expo/fetch";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TextInput } from "react-native";
-import { HOSTED, readAddress } from "./address.ts";
+import { HOSTED, PRIVACY, readAddress } from "./address.ts";
+import { Example } from "./Example.tsx";
 import { problemWith } from "./server.ts";
 import { Button, night, Page, useBack, useUnit, Words } from "./ui.tsx";
 
@@ -42,20 +43,28 @@ function useCheck(onChoose: (server: string) => void) {
 
 /** Asks which server this TV belongs to. */
 export function Setup({ onChoose, onCancel }: Props) {
-	const [typing, setTyping] = useState(false);
+	const [page, setPage] = useState<"choose" | "type" | "example">("choose");
 	const { check, checking, problem } = useCheck(onChoose);
-	const stopTyping = useCallback(() => setTyping(false), []);
-	useBack(typing ? undefined : onCancel);
+	const back = useCallback(() => setPage("choose"), []);
+	useBack(page === "choose" ? onCancel : undefined);
 
-	if (typing) return <OwnServer onChoose={onChoose} onCancel={stopTyping} />;
+	if (page === "type") {
+		return <OwnServer onChoose={onChoose} onCancel={back} />;
+	}
+	if (page === "example") return <Example onClose={back} />;
 	return (
 		<Page title="Where is your Status Board?">
 			<Words>Use the hosted version, or a server that you run yourself.</Words>
 			<Button first onPress={() => check(HOSTED)}>
 				{HOSTED.replace("https://", "")}
 			</Button>
-			<Button onPress={() => setTyping(true)}>My own server</Button>
-			{onCancel && <Button onPress={onCancel}>Back</Button>}
+			<Button onPress={() => setPage("type")}>My own server</Button>
+			{onCancel ? (
+				<Button onPress={onCancel}>Back</Button>
+			) : (
+				<Button onPress={() => setPage("example")}>See an example</Button>
+			)}
+			<Words>{`Privacy policy: ${PRIVACY}`}</Words>
 			{checking && <Words>Checking…</Words>}
 			{problem && <Words warning>{problem}</Words>}
 		</Page>

@@ -130,12 +130,16 @@ cd android && ./gradlew :app:assembleRelease
 ```
 
 The app is then in `app/build/outputs/apk/release`. In an emulator, turn on hardware graphics, or it will look much
-slower than a real TV. To see sample data without a server, set `EXPO_PUBLIC_STEP=20` when you build.
+slower than a real TV. To see sample data without a server, set `EXPO_PUBLIC_STEP=20` when you build. That also holds the
+picture still. Otherwise it moves by one pixel a minute, in the browser player too, to protect the screen from burn-in.
+Gradle doesn't notice when you change that setting, so add `--rerun-tasks` to the build then.
 
 When it starts for the first time, the app asks for a server and then shows a code to type under Screens. Plain HTTP only
 works for addresses in your own network: `10.x.x.x`, `172.16.x.x` to `172.31.x.x`, `192.168.x.x`, `169.254.x.x`, names
 that end in `.local`, and IPv6 addresses that start with `fc`, `fd` or `fe80`. Anything else needs HTTPS. To pair again or
 change the server later, hold the middle button of the remote for 3 seconds.
+
+How to release it in the app stores is in [docs/tv-stores.md](docs/tv-stores.md).
 
 React Native only works with the exact React version it was built for, so the player, the TV app and the widgets stay on
 that version together. The site can move ahead of them.

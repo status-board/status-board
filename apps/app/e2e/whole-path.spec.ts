@@ -295,6 +295,39 @@ test("a script sends data to a screen opened with a link", async ({
 	await tv.close();
 });
 
+test("a screen moves its picture a little, unless it is held still", async ({
+	browser,
+}) => {
+	const tv = await browser.newContext({
+		viewport: { width: 1920, height: 1080 },
+	});
+	const screen = await tv.newPage();
+	watch(screen);
+	await screen.clock.install();
+	const place = (text: string | RegExp) =>
+		screen.getByText(text).first().boundingBox();
+	const minutes = (count: number) => screen.clock.runFor(count * 60_000);
+
+	await screen.goto("/screen");
+	const words = /^To add this screen/;
+	await expect(screen.getByText(words)).toBeVisible();
+	const before = await place(words);
+	await minutes(1);
+	const after = await place(words);
+	if (!before || !after) throw new Error("There is no code.");
+	// One pixel, to the side or down.
+	expect(
+		Math.abs(after.x - before.x) + Math.abs(after.y - before.y),
+	).toBeCloseTo(1);
+
+	await screen.goto("/screen?step=20");
+	await expect(screen.getByText("Open pull requests")).toBeVisible();
+	const still = await screen.screenshot();
+	await minutes(45);
+	expect(await screen.screenshot()).toEqual(still);
+	await tv.close();
+});
+
 test("pages are closed after signing out", async ({ request }) => {
 	await page.goto("/");
 	await page.getByRole("button", { name: "Sign out" }).click();

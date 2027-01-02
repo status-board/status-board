@@ -26,3 +26,13 @@ expo-env.d.ts
 # Playwright
 test-results/
 playwright-report/
+
+# Keys for the app stores. See docs/tv-stores.md.
+apps/tv/credentials.json
+apps/tv/credentials/
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*service-account*.json

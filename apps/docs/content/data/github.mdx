@@ -1,0 +1,36 @@
+---
+title: GitHub
+description: Count open pull requests or issues, or show the results of your workflows.
+---
+
+| What it is    | What you get                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| A number      | How many pull requests or issues are open                                                |
+| A status list | The last result of each GitHub Actions workflow on the default branch                    |
+
+## Set it up
+
+1. Under **Data**, choose **New data**, then **A number** or **A status list**, and **GitHub**.
+2. Type the **Repository** as `owner/repository`, such as `status-board/status-board`.
+3. For a number, choose what to **Count**.
+4. Add a **Token** if you need one.
+5. Choose **Try it**, then **Save**.
+
+## Add a token
+
+A public repository works without one, but GitHub then allows few requests. You need a token for private repositories, and for
+refreshing often.
+
+On GitHub, [make a fine-grained token](https://github.com/settings/personal-access-tokens/new) for just the repositories you
+need, with read access to what you show: **Pull requests**, **Issues** or **Actions**. Nothing else is needed.
+
+Status Board encrypts the token and only sends it to GitHub. When it expires, make a new one and type it in the same place.
+
+## Workflow results
+
+Each workflow shows its last finished run. A workflow that is running again keeps that result, with "Running" next to it.
+Success is OK. A failure or a timeout is down. Anything else, such as a cancelled run, is unknown.
+
+Status Board looks at the last 100 runs on the default branch. Runs for pull requests don't count.
+
+Only repositories on github.com work, not your own GitHub Enterprise Server.

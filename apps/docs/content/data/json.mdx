@@ -1,0 +1,80 @@
+---
+title: JSON address
+description: Fetch any address that answers with JSON and point at the parts to show.
+---
+
+Use this for a web API, or for a JSON file that something else keeps up to date. It works for numbers, charts, tables and
+status lists.
+
+## Set it up
+
+1. Under **Data**, choose **New data** and then what it is, such as **A number**.
+2. Choose **JSON address** and type the **Address**.
+3. If the address needs a key, add it under **Headers**, such as `Authorization` with `Bearer` and your key.
+4. Choose **Load the reply**. The reply appears below.
+5. Click the part you want. Status Board fills in where to find it, and goes on to the next field.
+6. Choose **Try it** to see the widget, then **Save**.
+
+## Paths
+
+A path says where something is in the reply: names and positions with dots in between. Lists count from 0. You can also type
+them yourself.
+
+```json
+{
+	"shop": {
+		"open": 128,
+		"lastWeek": 114,
+		"days": [
+			{ "day": "Mon", "sold": 12 },
+			{ "day": "Tue", "sold": 18 }
+		]
+	}
+}
+```
+
+Here `shop.open` is 128, and `shop.days.0.sold` is 12. A name that has a dot in it can't be reached.
+
+### A number
+
+| Field        | In the example  |                                            |
+| ------------ | --------------- | ------------------------------------------ |
+| The number   | `shop.open`     | Empty if the whole reply is one number     |
+| Compare with | `shop.lastWeek` | Optional                                   |
+| Unit         | ` ms`           | Optional, up to 12 characters              |
+
+The unit goes right after the number. Start it with a space if you want one.
+
+### Charts, tables and status lists
+
+First say where the list is. The other paths start inside one row of it, so they don't repeat the name of the list.
+
+| Field               | In the example | For                                           |
+| ------------------- | -------------- | --------------------------------------------- |
+| The list            | `shop.days`    | Empty if the whole reply is the list          |
+| Label of each point | `day`          | Charts                                        |
+| Value               | `sold`         | Charts, for up to 3 lines                     |
+| Column              | `sold`         | Tables, for up to 8 columns                   |
+| Name, state, detail |                | Status lists. The detail is optional          |
+
+### Words for a state
+
+Services use many words for the same thing. Status Board looks for these words, in upper or lower case, also inside a longer
+text such as `partial_outage`. If it finds several, the worst one counts.
+
+| Shown as | Words                                                                            |
+| -------- | -------------------------------------------------------------------------------- |
+| OK       | `ok`, `up`, `operational`, `healthy`, `passing`, `passed`, `success`, or `true`  |
+| Warning  | `warning`, `warn`, `degraded`, `partial`, `slow`, `maintenance`                  |
+| Down     | `down`, `error`, `failed`, `failing`, `failure`, `critical`, `outage`, or `false` |
+| Unknown  | Anything else, and anything with `not` in it                                     |
+
+## Limits
+
+- Status Board sends a `GET` request.
+- The site has to answer within 15 seconds.
+- The reply can be up to 2 MB, and lists are read up to row 1,000.
+- It follows up to 5 redirects.
+- You can send up to 10 headers.
+
+If you need anything else, such as a `POST` request or a sum, use a small script and the [push API](/data/push).

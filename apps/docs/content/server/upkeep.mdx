@@ -1,0 +1,55 @@
+---
+title: Update and back up
+description: Keep your server up to date and your dashboards safe.
+---
+
+Run these commands in the `status-board` folder on your server.
+
+## Update
+
+[Back up](#back-up) first. Then:
+
+```bash
+git pull
+docker compose up --detach --build
+```
+
+The database updates itself when the new version starts. Screens show "No connection" if it takes longer than 30 seconds, and
+carry on by themselves. They load the new version within about 10 minutes.
+
+## Back up
+
+You need two things: the database, which has your dashboards, data, screens and accounts, and your `.env` file.
+
+```bash
+docker compose exec db pg_dump -U postgres postgres > backup.sql
+```
+
+Copy `backup.sql` and `.env` to another computer. Keep them apart from each other if you can. Together, they give access to
+every key and token you saved.
+
+Without the `STATUS_BOARD_SECRET` in `.env`, saved headers and tokens can't be read, also not from a backup.
+
+## Forgotten password
+
+For everyone else, [make a link](/people#reset-a-password) under **People**. If you run the server and can't sign in, this prints
+a link that works once, within a day:
+
+```bash
+docker compose exec app node apps/app/reset-password.ts you@example.com
+```
+
+If you don't remember which email address you used, leave it out. The command then lists all accounts.
+
+## Stop it
+
+```bash
+docker compose down
+```
+
+Your data stays, and `docker compose up --detach` starts it again. Don't add `--volumes`, because that deletes the database.
+
+## Check that it runs
+
+`/api/health` answers with status 200 and `{"ok":true}` when the server and its database work, and with 503 when the database
+doesn't. Point a monitor at it if you have one.

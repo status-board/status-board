@@ -1,0 +1,55 @@
+---
+title: Make your first dashboard
+description: Put one number on a grid, publish it and show it on a screen.
+---
+
+You need an account on a Status Board server. If you don't have a server yet, [start one](/server/install) first.
+
+To see a finished dashboard before you make your own, choose **Start with the example**. It has made-up data that you can
+take apart.
+
+## 1. Add a widget
+
+1. Under **Dashboards**, choose **Start empty**. Once you have a dashboard, this button is called **New dashboard**.
+2. Below the screen, choose **Add number**. A widget appears, and its settings open at the side.
+
+The widget says "No data chosen", so that comes next.
+
+## 2. Give it data
+
+1. In the widget's settings, choose **Connect new data**.
+2. Name it `Open orders`.
+3. Under **Where it comes from**, choose **Typed in**.
+4. Under **Data**, type `42, 38`. The first number is today's, and the second is the one to compare it with.
+5. Choose **Save**. You're back at the dashboard, and the widget shows 42.
+
+![The form for new data, with 42 and 38 typed in and a preview of the widget](./typed.webp)
+
+Typed data stays the same until you change it. To show numbers that update themselves, [connect a source](/data) later and
+choose it in the widget's settings.
+
+## 3. Name it and publish
+
+1. Give the widget a **Title**, such as `Open orders`.
+2. Click beside the widget to open the settings of the dashboard, and give it a **Name**.
+3. Choose **Publish**.
+
+Everything you do is saved as you go, but screens only show what you published.
+
+## 4. Show it on a screen
+
+1. On the TV, open the web browser and go to your server's address followed by `/screen`, such as
+   `http://192.168.1.20:3000/screen`. It shows a code of six letters and digits. To try it without a TV, open that address in
+   another browser window.
+2. On your computer, open **Screens** and type the code.
+3. Give the screen a name, such as `Lobby`, and choose your dashboard.
+4. Choose **Add screen**. The dashboard appears on the TV within a few seconds.
+
+![A screen that shows a code to type](./code.webp)
+
+## What next
+
+- [Change the layout and the colors](/dashboards)
+- [See what each widget can show](/widgets)
+- [Connect data that updates itself](/data)
+- [Invite the rest of your team](/people)

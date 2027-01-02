@@ -1,0 +1,33 @@
+---
+title: Calendar link
+description: Show the coming events of a Google, Outlook or other iCal calendar.
+---
+
+Status Board reads calendars in the iCal format, which most calendars can share as a link. The link often ends in `.ics`.
+
+## Find the link
+
+- **Google Calendar:** open the settings of the calendar and copy **Secret address in iCal format**.
+- **Outlook on the web:** open the settings for shared calendars, publish the calendar and copy the ICS link.
+- **Something else:** look for a link to subscribe to. If it starts with `webcal://`, change that to `https://`.
+
+<Callout type="warn">
+	Anyone with a secret link can read the calendar. Unlike headers, the link is shown to everyone on your team.
+</Callout>
+
+## Set it up
+
+1. Under **Data**, choose **New data**, then **Calendar events** and **Calendar link**.
+2. Paste the **Address**.
+3. Under **How far ahead**, choose 1, 7, 14, 30 or 60 days.
+4. Choose **Try it**, then **Save**.
+
+## What it shows
+
+- Repeating events are written out, including the ones that were moved.
+- Cancelled events are left out.
+- It reads up to 200 events.
+- Times are in the time zone of the screen. All-day events stay on their own date.
+
+The link has to answer within 15 seconds, with at most 2 MB. Some calendars take hours to update their link, whatever you choose
+under **Refresh**.

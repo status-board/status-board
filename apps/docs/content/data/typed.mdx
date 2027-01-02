@@ -1,0 +1,56 @@
+---
+title: Typed in
+description: Write or paste the data yourself.
+---
+
+Use this for things that rarely change, or to try out a widget. It works for numbers, charts, tables and status lists.
+
+Under **Data**, choose **New data**, what it is, and **Typed in**. The preview changes as you type.
+
+You can paste cells from a spreadsheet, or type them with commas in between. Put text that has a comma in it between double
+quotes.
+
+## A number
+
+The number, then an earlier one and a unit if you like:
+
+```text
+42, 38, %
+```
+
+Write numbers without separators, so `1200` and not `1,200`.
+
+## A chart
+
+The first row has the names of the lines. The first column has the labels:
+
+```text
+Day, This week, Last week
+Mon, 12, 10
+Tue, 18, 14
+Wed, , 16
+```
+
+An empty cell leaves a gap.
+
+## A table
+
+The first row has the names of the columns:
+
+```text
+Name, Deals
+Ada, 7
+Grace, 5
+```
+
+## A status list
+
+One line for each: a name, then `ok`, `warning`, `down` or `unknown`, and a detail if you like:
+
+```text
+Website, ok
+Payments, warning, Slow
+Email, down
+```
+
+Everyone who shows the data sees a change a few seconds after you save it. You don't have to publish the dashboard again.

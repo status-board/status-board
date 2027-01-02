@@ -1,0 +1,83 @@
+---
+title: Widgets
+description: What each widget shows and the kind of data it takes.
+---
+
+Five widgets draw [data](/data), and each takes one kind. The other three need none.
+
+| Widget                | Kind of data      | Where it can come from                                |
+| --------------------- | ----------------- | ----------------------------------------------------- |
+| [Number](#number)     | A number          | JSON address, GitHub, push, typed in                  |
+| [Chart](#chart)       | A chart           | JSON address, push, typed in                          |
+| [Table](#table)       | A table           | JSON address, push, typed in                          |
+| [Status](#status)     | A status list     | Site checks, JSON address, GitHub, push, typed in     |
+| [Calendar](#calendar) | Calendar events   | Calendar link, push                                   |
+| [Clock](#clock)       | None              |                                                       |
+| [Text](#text)         | None              |                                                       |
+| [Image](#image)       | None              |                                                       |
+
+Every widget can have a title of up to 120 characters. When data stops updating, its widget says when it was last updated.
+
+## Number
+
+![A number widget that shows 128, which is 14 up from 114](./widgets/number.webp)
+
+One big figure, with an optional unit right after it. Give it an earlier value too, and it shows the difference.
+
+Numbers have up to two decimals, or more if the number is very small.
+
+## Chart
+
+![A line chart with this week and last week](./widgets/chart.webp)
+
+Up to three lines or sets of bars. Choose **Lines** or **Bars** under **Draw as**. If the data has more than three, the widget
+draws the first three and says how many it left out.
+
+Labels are shown as they are in the data, so keep them short, such as `Mon` or `14:00`. The scale always includes zero. A
+missing value leaves a gap.
+
+## Table
+
+![A table with names and deals](./widgets/table.webp)
+
+Rows and columns. The first column is the widest, and columns of numbers line up on the right. An empty cell shows a dash.
+
+Rows that don't fit are counted at the bottom, such as "3 more". Put the most important ones first.
+
+## Status
+
+![A status list with one service down, one with a warning and one OK](./widgets/status.webp)
+
+A list of things that are OK, have a warning, are down or are unknown. Each has its own shape as well as a color.
+
+Problems come first, whatever order the data is in. Next to each name is the detail you give it, such as `84 ms`, or else the
+state in words.
+
+## Calendar
+
+![A calendar with events under tomorrow and the day after](./widgets/calendar.webp)
+
+Events under a heading for each day. Events that are over disappear. Times are in the time zone of the screen.
+
+## Clock
+
+![A clock with the time and date](./widgets/clock.webp)
+
+The time, and the date if you like. It uses the time zone of the screen unless you choose one, so you can show other offices
+side by side. Choose between 24-hour and 12-hour.
+
+## Text
+
+![A quote, with who said it below](./widgets/text.webp)
+
+A message or quote of up to 2,000 characters. Shorter text is drawn larger. Fill in **Who said it** for a quote.
+
+## Image
+
+![A logo in an image widget](./widgets/image.webp)
+
+A picture from an address that starts with `http://` or `https://`. Each screen loads it directly, so the address has to work
+from the screen, without signing in.
+
+Choose **Show all of it** or **Fill the widget**, which cuts off what doesn't fit. Without a title, the picture goes right to
+the edges.

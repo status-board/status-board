@@ -1,0 +1,56 @@
+---
+title: Screens
+description: Show a dashboard on any TV or computer with a web browser.
+---
+
+A screen is a browser that is open at `/screen` on your server. TVs with a browser as old as Chromium 85, from 2020, can show
+one. So can a small computer behind the TV.
+
+## Add a screen with a code
+
+1. On the screen, open your server's address followed by `/screen`, such as `http://192.168.1.20:3000/screen`. It shows a code.
+2. On your computer, open **Screens** and type the code. Upper or lower case doesn't matter.
+3. Give the screen a name, choose a dashboard and choose **Add screen**.
+
+A code works for 15 minutes. After that, the screen shows a new one.
+
+## Add a screen with a link
+
+This is easier when you can open a link on the screen, but can't see it from where you are.
+
+1. Open **Screens** and choose **Make a link to open on it**.
+2. Give the screen a name, choose a dashboard and choose **Make link**.
+3. Open the link on the screen.
+
+<Callout type="warn">
+	Anyone who has the link can see the dashboard. It is shown only once, so copy it right away.
+</Callout>
+
+Each link is for one screen. If you open it in several places, they all show what you choose for that screen.
+
+## Keep it on the wall
+
+- **Full screen:** press F11, or start the browser in its kiosk mode. In Chromium on a small computer, that is
+  `chromium --kiosk http://192.168.1.20:3000/screen`.
+- **After a restart:** the browser remembers which screen it is, so make `/screen` its start page. A browser that forgets
+  everything when it closes asks for a code again. Use one that keeps its data, or make the link the start page.
+- **Sleep:** turn off the screen saver and power saving on the TV or computer.
+
+You don't need to reload a screen. It gets new data, new versions of a dashboard and new versions of Status Board by itself.
+
+## Change what it shows
+
+Under **Screens**, choose another dashboard next to the screen's name. It changes within a few seconds. Choose **Nothing** to
+take the dashboard off.
+
+The list also says which screens are on, and when the others were last seen.
+
+## When the connection drops
+
+The screen keeps the last dashboard and data. After about 30 seconds it also says "No connection since", with the time. It
+reconnects by itself.
+
+## Remove a screen
+
+Choose **Remove** next to its name. The dashboard disappears, and the screen shows a code again. Do this too when someone has a
+link that they shouldn't have.

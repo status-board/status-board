@@ -1,0 +1,55 @@
+---
+title: Settings
+description: Every setting of your own server.
+---
+
+Settings go in the file `.env`, next to `compose.yaml`, one on each line:
+
+```bash
+STATUS_BOARD_URL=http://192.168.1.20:3000
+STATUS_BOARD_ALLOW_PRIVATE_NETWORK=true
+```
+
+After a change, run `docker compose up --detach`.
+
+| Setting                              | Without it | What it does                                                    |
+| ------------------------------------ | ---------- | --------------------------------------------------------------- |
+| `STATUS_BOARD_URL`                   | Required   | The address people and screens use                              |
+| `STATUS_BOARD_SECRET`                | Required   | Encrypts saved headers and tokens, and signs people in          |
+| `STATUS_BOARD_PORT`                  | `3000`     | The port on your server                                         |
+| `STATUS_BOARD_ALLOW_PRIVATE_NETWORK` | `false`    | `true` lets data come from addresses inside your own network    |
+| `STATUS_BOARD_OPEN_SIGN_UP`          | `false`    | `true` lets anyone who can open the site make an account        |
+
+## STATUS_BOARD_URL
+
+The whole address, with `http://` or `https://`, and the port if it has one. Status Board uses it in the links it makes, and
+only lets people sign in from there. Anything after the port is ignored.
+
+## STATUS_BOARD_SECRET
+
+At least 32 characters. Make one with `openssl rand -base64 32`, and never change it on a server that is in use. With another
+secret, everyone has to sign in again, and saved headers and tokens can't be read any more. While there are any, the **Data**
+page and the editor don't open.
+
+## STATUS_BOARD_PORT
+
+Also change the port in `STATUS_BOARD_URL`, unless a reverse proxy is in front.
+
+## STATUS_BOARD_ALLOW_PRIVATE_NETWORK
+
+Turn this on to show data from a server at home or at the office, such as `http://192.168.1.5/status.json`. Everyone with an
+account can then read such addresses through Status Board, so only do it if you trust them.
+
+`localhost` is the container that Status Board runs in, and not your server. Use the server's IP address instead. Addresses that
+start with `169.254.` stay blocked, because cloud providers use them to hand out passwords.
+
+## STATUS_BOARD_OPEN_SIGN_UP
+
+Everyone who makes an account gets [a team of their own](/people#teams), and doesn't see your dashboards. To add someone to your
+team, [invite them](/people#invite-someone) instead. That works without this setting.
+
+## Settings you can leave alone
+
+`compose.yaml` sets `DATABASE_URL`, the address of the Postgres database. `.env.example` also lists two keys for Clerk, which
+signs people in on a hosted version. Don't add them to a server that people already use. Clerk doesn't know their accounts, so
+they'd lose sight of their dashboards.

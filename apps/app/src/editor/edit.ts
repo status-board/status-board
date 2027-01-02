@@ -132,11 +132,17 @@ export function place(
 	};
 }
 
+/** Browsers only have `randomUUID` over HTTPS, and many servers go without. */
+const newId = () =>
+	Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+		byte.toString(16).padStart(2, "0"),
+	).join("");
+
 /** Adds a widget where it fits, smaller if it has to be. Null if there's no room. */
 export function addWidget(
 	board: Dashboard,
 	type: WidgetType,
-	id: string = crypto.randomUUID(),
+	id: string = newId(),
 ): Dashboard | null {
 	const [width, height] = SIZE[type];
 	const sizes = Array.from({ length: width * height }, (_, i) => ({

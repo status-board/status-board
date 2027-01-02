@@ -674,7 +674,8 @@ function Push({
 			<pre className="w-full overflow-x-auto rounded border border-line bg-field p-3 text-sm">
 				{command}
 			</pre>
-			{token && (
+			{/* Browsers only let a page copy over HTTPS. */}
+			{token && window.isSecureContext && (
 				<Button onClick={() => navigator.clipboard.writeText(command)}>
 					Copy
 				</Button>

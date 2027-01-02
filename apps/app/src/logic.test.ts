@@ -1,5 +1,5 @@
 import { dashboard } from "@status-board/schema";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EXAMPLE, fromText, parseRows, TYPED_KINDS, toText } from "./data/csv";
 import { pathFor } from "./data/paths";
 import { addWidget, fitInGrid, place, smallestGrid } from "./editor/edit";
@@ -70,6 +70,16 @@ describe("editing", () => {
 		expect(two?.widgets[3]?.position).toEqual({ x: 2, y: 0, w: 1, h: 1 });
 		expect(two && addWidget(two, "clock", "e")).toBeNull();
 		expect(dashboard.safeParse(two).success).toBe(true);
+	});
+
+	it("gives a new widget an id on a page without HTTPS", () => {
+		// What browsers leave out there.
+		vi.stubGlobal("crypto", {
+			getRandomValues: crypto.getRandomValues.bind(crypto),
+		});
+		const added = addWidget(board, "clock");
+		vi.unstubAllGlobals();
+		expect(added?.widgets.at(-1)?.id).toMatch(/^[0-9a-f]{32}$/);
 	});
 
 	it("knows how far the grid can shrink", () => {

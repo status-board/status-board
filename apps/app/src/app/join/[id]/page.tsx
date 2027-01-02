@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import { signOut } from "@/app/actions";
 import { SignIn } from "@/app/sign-in/SignIn";
-import { Button } from "@/components/ui";
+import { Button, Note } from "@/components/ui";
 import { getMember } from "@/lib/auth";
 import { findInvitation } from "@/lib/auth/better-auth";
 
@@ -45,14 +44,5 @@ export default async function Page({
 			canSignUp={false}
 			invitation={{ id, email, team, inviter }}
 		/>
-	);
-}
-
-function Note({ title, children }: { title: string; children: ReactNode }) {
-	return (
-		<main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
-			<h1 className="font-semibold text-3xl">{title}</h1>
-			<div className="mt-3 text-muted leading-relaxed">{children}</div>
-		</main>
 	);
 }

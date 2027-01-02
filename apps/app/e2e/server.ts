@@ -7,7 +7,8 @@ const admin =
 	process.env.TEST_DATABASE_URL ??
 	"postgres://postgres:postgres@127.0.0.1:5432/postgres";
 
-const name = `status_board_e2e_${process.pid}`;
+// The port tells a test which database belongs to its server.
+const name = `status_board_e2e_${process.env.PORT}_${process.pid}`;
 async function run(sql: string) {
 	const client = new Client({ connectionString: admin });
 	await client.connect();

@@ -1,10 +1,14 @@
 import { auth } from "@/lib/auth/better-auth";
 
 /**
- * All that the sign-in form needs. Everything else goes through our own code,
+ * All that the sign-in and password forms need. Everything else goes through our own code,
  * because the sign-in library would also let people manage teams from here.
  */
-const OPEN = ["/api/auth/sign-in/email", "/api/auth/sign-up/email"];
+const OPEN = [
+	"/api/auth/sign-in/email",
+	"/api/auth/sign-up/email",
+	"/api/auth/reset-password",
+];
 
 export function POST(request: Request) {
 	return OPEN.includes(new URL(request.url).pathname)

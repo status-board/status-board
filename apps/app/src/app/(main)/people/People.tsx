@@ -1,7 +1,12 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { cancelInvite, deletePerson, invitePerson } from "@/app/actions";
+import {
+	cancelInvite,
+	deletePerson,
+	invitePerson,
+	makeResetLink,
+} from "@/app/actions";
 import { Button, Field, Problem } from "@/components/ui";
 import type { Person } from "@/lib/auth/people";
 
@@ -21,6 +26,20 @@ const ROLES: Record<string, string> = {
 
 export function People({ people, invitations, self, canInvite }: Props) {
 	const [problem, setProblem] = useState("");
+
+	const [reset, setReset] = useState<{ userId: string; link: string }>();
+
+	async function makeReset(userId: string) {
+		setProblem("");
+		setReset(undefined);
+		try {
+			const result = await makeResetLink(userId);
+			if (result.ok) setReset({ userId, link: result.value });
+			else setProblem(result.message);
+		} catch {
+			setProblem("Can't reach the server. Try again.");
+		}
+	}
 
 	async function change(work: ReturnType<typeof deletePerson>) {
 		setProblem("");
@@ -56,22 +75,42 @@ export function People({ people, invitations, self, canInvite }: Props) {
 							</div>
 							{ROLES[p.role] && <p className="text-muted">{ROLES[p.role]}</p>}
 							{canInvite && p.role !== "owner" && p.userId !== self && (
-								<Button
-									kind="danger"
-									className="px-1!"
-									aria-label={`Remove ${p.name}`}
-									onClick={() => {
-										if (
-											confirm(
-												`Remove ${p.name}? They can't sign in any more. What they made stays.`,
-											)
-										) {
-											change(deletePerson(p.userId));
-										}
-									}}
-								>
-									Remove
-								</Button>
+								<div className="flex gap-4">
+									<Button
+										kind="quiet"
+										className="px-1!"
+										aria-label={`Reset the password of ${p.name}`}
+										onClick={() => makeReset(p.userId)}
+									>
+										Reset password
+									</Button>
+									<Button
+										kind="danger"
+										className="px-1!"
+										aria-label={`Remove ${p.name}`}
+										onClick={() => {
+											if (
+												confirm(
+													`Remove ${p.name}? They can't sign in any more. What they made stays.`,
+												)
+											) {
+												change(deletePerson(p.userId));
+											}
+										}}
+									>
+										Remove
+									</Button>
+								</div>
+							)}
+							{reset?.userId === p.userId && (
+								<div role="status" className="w-full leading-relaxed">
+									<p>
+										{`Send this link to ${p.name} to choose a new password. It works once, within a day, and can't be shown again.`}
+									</p>
+									<p className="select-all break-all text-brand">
+										{reset.link}
+									</p>
+								</div>
 							)}
 						</li>
 					))}

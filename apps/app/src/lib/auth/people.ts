@@ -6,6 +6,7 @@ import { core } from "../core";
 import { settings } from "../settings";
 import { auth, type Invitation } from "./better-auth";
 import type { Member } from "./index";
+import { createResetLink } from "./reset-link.ts";
 
 export type Person = {
 	userId: string;
@@ -84,6 +85,30 @@ export async function cancelInvitation(invitationId: string): Promise<void> {
 	await ask((headers) =>
 		auth().api.cancelInvitation({ headers, body: { invitationId } }),
 	);
+}
+
+/**
+ * Returns a link to send. Whoever makes one could use it to become that person,
+ * so it isn't for the owner, or for someone who belongs to another team too.
+ */
+export async function resetPassword(
+	{ orgId, canInvite }: Member,
+	userId: string,
+): Promise<string> {
+	if (!canInvite) throw new UserError("You're not allowed to reset passwords.");
+	const { rows } = await core().pool.query<{ orgId: string; role: string }>(
+		`SELECT "organizationId" AS "orgId", "role" FROM "auth"."member" WHERE "userId" = $1`,
+		[userId],
+	);
+	if (!rows.some((row) => row.orgId === orgId)) {
+		throw new UserError("They aren't on this team any more.");
+	}
+	if (rows.some((row) => row.orgId !== orgId || row.role === "owner")) {
+		throw new UserError(
+			"Only someone with access to the server can reset this password. The README says how.",
+		);
+	}
+	return createResetLink(core().pool, { userId, url: settings().url });
 }
 
 /** Takes away the account too, unless they also belong somewhere else. */

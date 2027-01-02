@@ -1,4 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { Client } from "pg";
 
 const ACCOUNT = {
 	name: "Ada",
@@ -137,4 +140,146 @@ test("a cancelled invitation stops working", async ({ browser }) => {
 	await dan.goto(address ?? "");
 	await expect(dan.getByText("doesn't work any more")).toBeVisible();
 	await other.close();
+});
+
+/** Runs the command that an owner uses on the server. */
+async function resetOnServer(baseURL: string, email: string) {
+	const url = new URL(
+		process.env.TEST_DATABASE_URL ??
+			"postgres://postgres:postgres@127.0.0.1:5432/postgres",
+	);
+	const client = new Client({ connectionString: url.href });
+	await client.connect();
+	const { rows } = await client.query(
+		"SELECT datname FROM pg_database WHERE datname LIKE $1 ORDER BY oid DESC",
+		[`status_board_e2e_${new URL(baseURL).port}_%`],
+	);
+	await client.end();
+	url.pathname = `/${rows[0].datname}`;
+	return execFileSync(
+		process.execPath,
+		[
+			fileURLToPath(
+				new URL(
+					"../.next/standalone/apps/app/reset-password.ts",
+					import.meta.url,
+				),
+			),
+			email,
+		],
+		{
+			env: { DATABASE_URL: url.href, STATUS_BOARD_URL: baseURL },
+			encoding: "utf8",
+			stdio: "pipe",
+		},
+	);
+}
+
+test("forgotten passwords are replaced with a link", async ({
+	browser,
+	request,
+	baseURL,
+}) => {
+	if (!baseURL) throw new Error("Set baseURL in playwright.config.ts.");
+	let visitor = 0;
+	const post = (path: string, data: object) =>
+		request.post(`/api/auth/${path}`, {
+			headers: {
+				origin: baseURL,
+				"x-forwarded-for": `198.51.100.${++visitor}`,
+			},
+			data,
+		});
+	const signIn = async (email: string, password: string) =>
+		(await post("sign-in/email", { email, password })).status();
+
+	// Cy may invite people, but doesn't run the server.
+	await page.goto("/people");
+	await page.getByLabel("Their email").fill("cy@example.com");
+	await page.getByLabel("Can also invite").check();
+	await page.getByRole("button", { name: "Make link" }).click();
+	const invitation = (
+		await page
+			.getByRole("status")
+			.getByText(/\/join\//)
+			.textContent()
+	)
+		?.split("/")
+		.at(-1);
+	const first = "the first password";
+	const cys = await browser.newContext({ baseURL });
+	const joined = await cys.request.post("/api/auth/sign-up/email", {
+		headers: { "x-invitation": invitation ?? "" },
+		data: { name: "Cy", email: "cy@example.com", password: first },
+	});
+	expect(joined.status()).toBe(200);
+
+	await page.reload();
+	const resetCy = page.getByRole("button", {
+		name: "Reset the password of Cy",
+	});
+	const link = page.getByRole("status").getByText(/\/reset\//);
+	await resetCy.click();
+	const old = (await link.textContent()) ?? "";
+	const asked = page.waitForRequest((r) => "next-action" in r.headers());
+	await resetCy.click();
+	const resetRequest = await asked;
+	await expect(link).not.toHaveText(old);
+	const address = (await link.textContent()) ?? "";
+
+	// An admin who sends the same request for the owner doesn't get a link.
+	const cy = await cys.newPage();
+	await cy.goto("/people");
+	await expect(
+		cy.getByRole("button", { name: /^Reset the password/ }),
+	).toBeHidden();
+	const owner = (await cy.content()).match(
+		/userId\\?":\\?"([^"\\]+)\\?",\\?"name\\?":\\?"Ada/,
+	)?.[1];
+	if (!owner) throw new Error("The page doesn't say who the owner is.");
+	const { "next-action": action = "", "content-type": type = "" } =
+		resetRequest.headers();
+	const refused = await cys.request.post("/people", {
+		headers: {
+			"next-action": action,
+			"content-type": type,
+			origin: baseURL,
+		},
+		data: JSON.stringify([owner]),
+	});
+	const answer = await refused.text();
+	expect(answer).toContain("Only someone with access to the server");
+	expect(answer).not.toContain("/reset/");
+
+	const visit = await browser.newContext();
+	const tab = await visit.newPage();
+	await tab.goto(old);
+	await expect(tab.getByText("doesn't work any more")).toBeVisible();
+	await tab.goto(address);
+	await tab.getByLabel("New password").fill("the second password");
+	await tab.getByRole("button", { name: "Save password" }).click();
+	await expect(tab.getByRole("heading", { name: "Sign in" })).toBeVisible();
+	await tab.goto(address);
+	await expect(tab.getByText("doesn't work any more")).toBeVisible();
+
+	expect(await signIn("cy@example.com", first)).toBe(401);
+	expect(await signIn("cy@example.com", "the second password")).toBe(200);
+	// Whoever was signed in with the old password is out.
+	await cy.goto("/");
+	await expect(cy).toHaveURL(/sign-in/);
+	await cys.close();
+
+	// The owner gets a link from the server itself.
+	await expect(resetOnServer(baseURL, "nobody@example.com")).rejects.toThrow(
+		"Nobody here has the email",
+	);
+	const printed = await resetOnServer(baseURL, "Ada@example.com");
+	await tab.goto(printed.match(/http\S+/)?.[0] ?? "");
+	await expect(tab.getByText("For ada@example.com.")).toBeVisible();
+	await tab.getByLabel("New password").fill("a brand new password");
+	await tab.getByRole("button", { name: "Save password" }).click();
+	await expect(tab.getByRole("heading", { name: "Sign in" })).toBeVisible();
+	expect(await signIn(ACCOUNT.email, ACCOUNT.password)).toBe(401);
+	expect(await signIn(ACCOUNT.email, "a brand new password")).toBe(200);
+	await visit.close();
 });

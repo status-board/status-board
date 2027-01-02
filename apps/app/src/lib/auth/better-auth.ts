@@ -27,7 +27,11 @@ function create() {
 			schemaName: SCHEMA,
 		},
 		telemetry: { enabled: false },
-		emailAndPassword: { enabled: true, minPasswordLength: 10 },
+		emailAndPassword: {
+			enabled: true,
+			minPasswordLength: 10,
+			revokeSessionsOnPasswordReset: true,
+		},
 		databaseHooks: {
 			user: {
 				create: {
@@ -187,6 +191,19 @@ export async function roleIn(
 		[orgId, userId],
 	);
 	return rows[0]?.role ?? null;
+}
+
+/** Whose password this link changes, while it still works. */
+export async function findReset(
+	token: string,
+): Promise<{ email: string } | null> {
+	const { rows } = await core().pool.query(
+		`SELECT u."email" FROM "${SCHEMA}"."verification" v
+		 JOIN "${SCHEMA}"."user" u ON u."id" = v."value"
+		 WHERE v."identifier" = $1 AND v."expiresAt" > now()`,
+		[`reset-password:${token}`],
+	);
+	return rows[0] ?? null;
 }
 
 /** Creates or extends the sign-in tables. Safe to run on several servers at once. */

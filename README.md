@@ -35,8 +35,12 @@ back it up first:
 docker compose exec db pg_dump -U postgres postgres > backup.sql
 ```
 
-To let someone else in, make a link for them under People. There is no way to reset a password yet, so if someone forgets
-theirs, remove them and send a new link. What they made stays.
+To let someone else in, make a link for them under People. If they forget their password, make a link for a new one there
+too. If you run the server and forget your own, this prints such a link:
+
+```bash
+docker compose exec app node apps/app/reset-password.ts you@example.com
+```
 
 To put it on the internet, run it behind a reverse proxy that handles HTTPS and sets `X-Forwarded-For`, which limits how
 often one address can try.

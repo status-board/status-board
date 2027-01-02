@@ -22,6 +22,7 @@ export default async function MainLayout({
 					<NavLink href="/">Dashboards</NavLink>
 					<NavLink href="/data">Data</NavLink>
 					<NavLink href="/screens">Screens</NavLink>
+					<NavLink href="/people">People</NavLink>
 				</nav>
 				<form action={signOut} className="ml-auto flex items-center gap-4">
 					<span className="hidden text-muted sm:inline">{member.name}</span>

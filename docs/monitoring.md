@@ -122,7 +122,7 @@ This adds up the refreshes of the last day:
 ```bash
 vercel logs runtime --project status-board-app --environment production --since 24h --limit 10000 \
   --query refreshes --json |
-  jq -s '[.[] | select(.type == "log") | .data.message | fromjson? | select(.event == "refreshes")]
+  jq -s '[.. | strings | fromjson? | objects | select(.event == "refreshes")]
     | {worked: map(.worked) | add, failed: map(.failed) | add, broken: map(.broken) | add, late: map(.late) | add}'
 ```
 

@@ -1,0 +1,6 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"framework": "nextjs",
+	"regions": ["iad1"],
+	"buildCommand": "pnpm --filter '@status-board/app^...' run build && pnpm run build:vercel"
+}

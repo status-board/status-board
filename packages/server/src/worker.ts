@@ -42,3 +42,31 @@ export function startWorker(
 		await running;
 	};
 }
+
+type RefresherOptions = {
+	/** Milliseconds between looks at what is due. */
+	pause?: number;
+	/** Milliseconds after which a call takes no more datasets. */
+	limit?: number;
+};
+
+/**
+ * For servers that only run while they answer requests. Each call refreshes what
+ * is due, and calls that follow too soon do nothing.
+ */
+export function createRefresher(
+	datasets: Pick<Datasets, "refreshNext">,
+	{ pause = 2000, limit = 30_000 }: RefresherOptions = {},
+) {
+	let next = 0;
+	return async () => {
+		const started = Date.now();
+		if (started < next) return;
+		next = started + pause;
+		try {
+			while (Date.now() - started < limit && (await datasets.refreshNext()));
+		} catch (error) {
+			console.error("Couldn't refresh data", error);
+		}
+	};
+}

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { Client } from "pg";
+import { databaseOf } from "./database";
 
 const ACCOUNT = {
 	name: "Ada",
@@ -144,18 +144,7 @@ test("a cancelled invitation stops working", async ({ browser }) => {
 
 /** Runs the command that an owner uses on the server. */
 async function resetOnServer(baseURL: string, email: string) {
-	const url = new URL(
-		process.env.TEST_DATABASE_URL ??
-			"postgres://postgres:postgres@127.0.0.1:5432/postgres",
-	);
-	const client = new Client({ connectionString: url.href });
-	await client.connect();
-	const { rows } = await client.query(
-		"SELECT datname FROM pg_database WHERE datname LIKE $1 ORDER BY oid DESC",
-		[`status_board_e2e_${new URL(baseURL).port}_%`],
-	);
-	await client.end();
-	url.pathname = `/${rows[0].datname}`;
+	const databaseUrl = await databaseOf(baseURL);
 	return execFileSync(
 		process.execPath,
 		[
@@ -168,7 +157,11 @@ async function resetOnServer(baseURL: string, email: string) {
 			email,
 		],
 		{
-			env: { DATABASE_URL: url.href, STATUS_BOARD_URL: baseURL },
+			env: {
+				NODE_ENV: "production",
+				DATABASE_URL: databaseUrl,
+				STATUS_BOARD_URL: baseURL,
+			},
 			encoding: "utf8",
 			stdio: "pipe",
 		},

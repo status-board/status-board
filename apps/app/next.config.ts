@@ -12,7 +12,8 @@ const config: NextConfig = {
 	agentRules: false,
 	experimental: { agentUpgrade: false },
 	poweredByHeader: false,
-	output: "standalone",
+	// Vercel packs the server in its own way.
+	output: process.env.VERCEL ? undefined : "standalone",
 	outputFileTracingIncludes: { "/*": ["../../packages/server/migrations/**"] },
 	outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
 	transpilePackages: [

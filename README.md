@@ -103,10 +103,17 @@ accounts, so they'd lose sight of their dashboards.
 
 With the keys of a development application set, `pnpm test:e2e` also tries signing in with Clerk. CI doesn't have any.
 
+It runs on [Vercel](https://vercel.com), from `apps/app/vercel.json`. Two things differ from a server of your own, because
+nothing runs there between requests:
+
+- Requests from screens and open pages refresh whatever data is due. While there are none, it waits.
+- A production deploy updates the database, as its last step. The version before it keeps running for a moment, so a
+  migration has to work with both. Set `DATABASE_URL_UNPOOLED` if `DATABASE_URL` goes through a connection pooler.
+
 ### Changing the database
 
-Edit `packages/server/src/prisma/contract.prisma`, then run this in `packages/server`. The app applies new migrations when
-it starts.
+Edit `packages/server/src/prisma/contract.prisma`, then run this in `packages/server`. Your own server applies
+new migrations when it starts.
 
 ```bash
 pnpm db:emit

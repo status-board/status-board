@@ -14,6 +14,7 @@ const environment = z.object({
 	STATUS_BOARD_OPEN_SIGN_UP: flag,
 	CLERK_SECRET_KEY: z.string().optional(),
 	NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().optional(),
+	VERCEL: z.string().optional(),
 });
 
 function read() {
@@ -26,6 +27,9 @@ function read() {
 	if (!env.CLERK_SECRET_KEY !== !env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
 		throw new Error("Clerk needs both of its keys, or neither.");
 	}
+	if (env.VERCEL && !env.CLERK_SECRET_KEY) {
+		throw new Error("On Vercel, people sign in with Clerk. Add its keys.");
+	}
 	return {
 		databaseUrl: env.DATABASE_URL,
 		secret: env.STATUS_BOARD_SECRET,
@@ -34,6 +38,8 @@ function read() {
 		openSignUp: env.STATUS_BOARD_OPEN_SIGN_UP,
 		/** People sign in with Clerk, as on the hosted version, not with our own accounts. */
 		hosted: !!env.CLERK_SECRET_KEY,
+		/** Nothing runs here between requests, and a deploy updates the database. */
+		serverless: !!env.VERCEL,
 	};
 }
 

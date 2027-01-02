@@ -1,5 +1,5 @@
 // Starts the built app on a new, empty database, and removes the database after.
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { Client } from "pg";
 
@@ -18,9 +18,11 @@ async function run(sql: string) {
 
 const url = new URL(admin);
 url.pathname = `/${name}`;
-const env = {
+const env: NodeJS.ProcessEnv = {
 	...process.env,
 	DATABASE_URL: url.href,
+	// Migrations prefer this one, which could be a real database.
+	DATABASE_URL_UNPOOLED: url.href,
 	STATUS_BOARD_SECRET: "only-for-the-end-to-end-tests-0123456789",
 	// The tests serve data from this computer.
 	STATUS_BOARD_ALLOW_PRIVATE_NETWORK: "true",
@@ -40,6 +42,13 @@ async function stop(code: number) {
 }
 
 try {
+	// On Vercel a deploy updates the database, not the server.
+	if (env.VERCEL) {
+		execFileSync(process.execPath, [path("../scripts/migrate.ts")], {
+			env,
+			stdio: "inherit",
+		});
+	}
 	const server = spawn(
 		process.execPath,
 		[path("../.next/standalone/apps/app/server.js")],

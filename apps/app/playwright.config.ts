@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 const files = [
 	{ name: "whole-path", port: 3102 },
 	{ name: "people", port: 3103 },
+	{ name: "vercel", port: 3105 },
 	// Needs the keys of a Clerk development application, so CI leaves it out.
 	...(process.env.CLERK_SECRET_KEY ? [{ name: "hosted", port: 3104 }] : []),
 ].map((file) => ({
@@ -41,6 +42,14 @@ export default defineConfig({
 			...(name !== "hosted" && {
 				CLERK_SECRET_KEY: "",
 				NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "",
+			}),
+			// Runs as it does on Vercel. Screens don't sign in, so the keys only
+			// have to look real.
+			...(name === "vercel" && {
+				VERCEL: "1",
+				VERCEL_ENV: "production",
+				CLERK_SECRET_KEY: "sk_test_not_a_real_key",
+				NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: `pk_test_${btoa("example.clerk.accounts.dev$")}`,
 			}),
 		},
 		// Lets the script remove its database.

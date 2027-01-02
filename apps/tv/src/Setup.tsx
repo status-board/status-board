@@ -65,6 +65,7 @@ export function Setup({ onChoose, onCancel }: Props) {
 function OwnServer({ onChoose, onCancel }: Required<Props>) {
 	const u = useUnit();
 	const [text, setText] = useState("");
+	const [focused, setFocused] = useState(false);
 	const { check, checking, problem } = useCheck(onChoose);
 	useBack(onCancel);
 
@@ -83,11 +84,15 @@ function OwnServer({ onChoose, onCancel }: Required<Props>) {
 				value={text}
 				onChangeText={setText}
 				onSubmitEditing={() => check(text)}
+				onFocus={() => setFocused(true)}
+				onBlur={() => setFocused(false)}
 				style={{
 					width: 1200 * u,
 					paddingHorizontal: 40 * u,
 					paddingVertical: 20 * u,
 					borderRadius: night.radius * u,
+					borderWidth: 4 * u,
+					borderColor: focused ? night.text : night.surface,
 					fontFamily: font.regular,
 					fontSize: 48 * u,
 					color: night.text,

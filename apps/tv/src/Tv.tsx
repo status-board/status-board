@@ -1,7 +1,7 @@
 import { connect, Message, Screen, type View } from "@status-board/screen";
 import { font } from "@status-board/widgets";
 import { fetch } from "expo/fetch";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
 	AppState,
 	Pressable,
@@ -33,19 +33,17 @@ export function Tv() {
 	);
 }
 
-/** Whether the app is on the screen. */
-function useVisible(): boolean {
-	const [visible, setVisible] = useState(
-		AppState.currentState !== "background",
-	);
-	useEffect(() => {
-		const listener = AppState.addEventListener("change", (state) =>
-			setVisible(state !== "background"),
-		);
-		return () => listener.remove();
-	}, []);
-	return visible;
+function watchAppState(onChange: () => void) {
+	const listener = AppState.addEventListener("change", onChange);
+	return () => listener.remove();
 }
+
+/** Whether the app is on the screen. Android opens it before it says so. */
+const useVisible = () =>
+	useSyncExternalStore(
+		watchAppState,
+		() => AppState.currentState !== "background",
+	);
 
 type Props = { server: string; onChoose: (server: string) => void };
 

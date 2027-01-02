@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # release.yml runs all of this before it publishes anything.
+  workflow_call:
 
 permissions:
   contents: read
@@ -43,17 +45,109 @@ jobs:
       - run: pnpm exec turbo run test:e2e
 
   docker:
-    name: Docker image
-    runs-on: ubuntu-latest
+    name: Docker image (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
-    env:
-      STATUS_BOARD_SECRET: only-for-this-check-0123456789abcdef
-      STATUS_BOARD_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Waits until the server is healthy, which needs a migrated database.
-      - run: docker compose up --build --detach --wait --wait-timeout 120
+      - run: docker compose build
+        env:
+          STATUS_BOARD_SECRET: not-used-by-the-build
+          STATUS_BOARD_URL: http://localhost:3000
+      # As in the README: a folder with only these two files has to be enough.
+      - name: Start it without the source
+        run: |
+          mkdir "$RUNNER_TEMP/server"
+          cp compose.yaml "$RUNNER_TEMP/server"
+          cd "$RUNNER_TEMP/server"
+          echo "STATUS_BOARD_SECRET=$(openssl rand -base64 32)" >> .env
+          echo "STATUS_BOARD_URL=http://localhost:3000" >> .env
+          # Waits until the server is healthy, which needs a migrated database.
+          docker compose up --detach --no-build --wait --wait-timeout 120
       - run: curl --fail --silent --show-error http://localhost:3000/sign-in | grep "Set up Status Board"
       - run: curl --fail --silent --show-error http://localhost:3000/screen | grep "<title>"
       - if: failure()
-        run: docker compose logs
+        run: docker compose --project-directory "$RUNNER_TEMP/server" logs
+
+  # The commands are the ones in the README, so change them there too.
+  upgrade:
+    name: Upgrade, back up, restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The first version whose data has to survive. Once there are releases, the
+      # newest of them is the better one to start from.
+      OLD_VERSION: 907a0f3de592291ea0db3447113a4081ff1d3b2c
+      STATUS_BOARD_SECRET: only-for-this-check-0123456789abcdef
+      STATUS_BOARD_URL: http://localhost:3000
+      # The data comes from this computer.
+      STATUS_BOARD_ALLOW_PRIVATE_NETWORK: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+        with:
+          install: true
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @status-board/app exec playwright install --with-deps --only-shell chromium
+      - name: Get the older version
+        run: |
+          git fetch --depth 1 origin "$OLD_VERSION"
+          git worktree add --detach "$RUNNER_TEMP/old" "$OLD_VERSION"
+          echo "OLD=$RUNNER_TEMP/old" >> "$GITHUB_ENV"
+      - name: Start something to fetch data from
+        run: |
+          node apps/app/upgrade/source.ts > "$RUNNER_TEMP/source.log" 2>&1 &
+          echo "SOURCE_URL=http://$(hostname -I | cut -d' ' -f1):4100/" >> "$GITHUB_ENV"
+
+      - name: Start the older version
+        run: docker compose up --build --detach --wait --wait-timeout 120
+        working-directory: ${{ env.OLD }}
+      - run: pnpm --filter @status-board/app test:upgrade fill
+      - name: Back up
+        run: |
+          docker compose exec -T db pg_dump -U postgres postgres > "$RUNNER_TEMP/backup.sql"
+          ls -l "$RUNNER_TEMP/backup.sql"
+
+      - name: Upgrade
+        run: docker compose up --build --detach --wait --wait-timeout 120
+      - run: pnpm --filter @status-board/app test:upgrade kept
+      - run: pnpm --filter @status-board/app test:upgrade edit
+
+      - name: Restore on a new, empty server
+        run: |
+          docker compose down --volumes
+          docker compose up --detach --wait db
+          docker compose stop app
+          docker compose exec -T db psql -U postgres template1 \
+            -c "ALTER DATABASE postgres RENAME TO replaced" \
+            -c "CREATE DATABASE postgres TEMPLATE template0"
+          docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 postgres < "$RUNNER_TEMP/backup.sql"
+          docker compose up --detach --wait --wait-timeout 120
+      - run: pnpm --filter @status-board/app test:upgrade kept
+      - run: pnpm --filter @status-board/app test:upgrade edit
+      - run: docker compose exec -T db dropdb -U postgres replaced
+
+      # After an upgrade that went wrong, the older version gets its backup back.
+      - name: Go back to the older version
+        working-directory: ${{ env.OLD }}
+        run: |
+          docker compose stop app
+          docker compose exec -T db psql -U postgres template1 \
+            -c "ALTER DATABASE postgres RENAME TO replaced" \
+            -c "CREATE DATABASE postgres TEMPLATE template0"
+          docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 postgres < "$RUNNER_TEMP/backup.sql"
+          docker compose up --build --detach --wait --wait-timeout 120
+      - run: pnpm --filter @status-board/app test:upgrade kept
+
+      - if: failure()
+        run: |
+          docker compose logs
+          cat "$RUNNER_TEMP/source.log"

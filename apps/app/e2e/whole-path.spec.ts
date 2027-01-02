@@ -342,6 +342,16 @@ test("an earlier version goes back on the screens", async ({ browser }) => {
 	await page.getByRole("button", { name: "Put on screens" }).click();
 	await expect(page.getByRole("button", { name: "Published" })).toBeDisabled();
 	await expect(text).toHaveValue("Back at two");
+
+	// What is on the screens can replace changes, and is published already.
+	await text.fill("Never mind");
+	await saved();
+	await page.getByRole("button", { name: "Versions" }).click();
+	page.once("dialog", (d) => d.accept());
+	await page.getByRole("button", { name: "Open in the editor" }).click();
+	await expect(text).toHaveValue("Back at two");
+	await expect(page.getByRole("button", { name: "Published" })).toBeDisabled();
+	await saved();
 	await page.reload();
 	await expect(page.getByRole("button", { name: "Published" })).toBeDisabled();
 	await expect(screen.getByText("Back at two")).toBeVisible({

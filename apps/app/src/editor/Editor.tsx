@@ -206,7 +206,7 @@ export function Editor(props: Props) {
 		}
 	}
 
-	function edit({ number, content }: Version) {
+	function edit({ number, content }: Version, onScreens: boolean) {
 		if (
 			!current &&
 			!confirm(
@@ -216,8 +216,11 @@ export function Editor(props: Props) {
 			return;
 		}
 		update(content);
+		if (onScreens) setLive(content);
 		setNotice(
-			`This is version ${number}. Screens stay the same until you publish.`,
+			onScreens
+				? "This is what screens show now."
+				: `This is version ${number}. Screens stay the same until you publish.`,
 		);
 		setVersions(false);
 	}

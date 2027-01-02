@@ -18,7 +18,7 @@ type Props = {
 	blocked: boolean;
 	/** Returns what went wrong, if anything. */
 	onRestore: (version: Version) => Promise<string>;
-	onEdit: (version: Version) => void;
+	onEdit: (version: Version, onScreens: boolean) => void;
 };
 
 const OFFLINE = "Can't reach the server. Try again.";
@@ -129,7 +129,7 @@ export function Versions(props: Props) {
 								{!(onScreens && current) && (
 									<Button
 										disabled={waiting || blocked}
-										onClick={() => onEdit(shown)}
+										onClick={() => onEdit(shown, onScreens)}
 									>
 										Open in the editor
 									</Button>

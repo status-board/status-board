@@ -1,3 +1,4 @@
+import type { Usage } from "@status-board/server";
 import type { ComponentProps, ReactNode } from "react";
 
 const KINDS = {
@@ -53,6 +54,35 @@ export function Field({
 				hint && <p className="mt-1 text-muted text-sm">{hint}</p>
 			)}
 		</div>
+	);
+}
+
+/** How much of a limit is used. Nothing where there are no limits. */
+export function Used({ of }: { of: Usage | null }) {
+	return of && <p className="text-muted">{`${of.used} of ${of.limit} used`}</p>;
+}
+
+/** The title of a list, with a way to add to it while there is room. */
+export function ListTitle({
+	title,
+	usage,
+	add,
+}: {
+	title: string;
+	usage: Usage | null;
+	add: ReactNode;
+}) {
+	return (
+		<>
+			<div className="flex flex-wrap items-center justify-between gap-4">
+				<div className="flex flex-wrap items-baseline gap-x-4">
+					<h1 className="font-semibold text-3xl">{title}</h1>
+					<Used of={usage} />
+				</div>
+				{!usage?.full && add}
+			</div>
+			{usage?.full && <p className="mt-3 leading-relaxed">{usage.full}</p>}
+		</>
 	);
 }
 

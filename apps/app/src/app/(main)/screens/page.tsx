@@ -8,14 +8,16 @@ export const metadata: Metadata = { title: "Screens" };
 
 export default async function Page() {
 	const { orgId } = await requireMember();
-	const [screens, dashboards] = await Promise.all([
+	const [screens, dashboards, usage] = await Promise.all([
 		core().screens.list(orgId),
 		core().dashboards.list(orgId),
+		core().limits.usage(orgId, "screens"),
 	]);
 	return (
 		<Screens
 			screens={screens}
 			dashboards={dashboards.map(({ id, name }) => ({ id, name }))}
+			usage={usage}
 			address={`${settings().url}/screen`}
 		/>
 	);

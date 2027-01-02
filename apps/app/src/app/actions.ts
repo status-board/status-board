@@ -16,7 +16,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { type Member, requireMember } from "@/lib/auth";
+import { type Member, namesOf, requireMember } from "@/lib/auth";
 import { auth } from "@/lib/auth/better-auth";
 import {
 	cancelInvitation,
@@ -70,14 +70,17 @@ async function run<T>(
 
 const id = z.string().min(1).max(64);
 const revision = z.int();
+const versionNumber = z.int();
 
+/** Opens the new dashboard. Only returns if it couldn't be made. */
 export async function createDashboard(from: "blank" | "example") {
-	const { orgId } = await requireMember();
-	const created =
+	const result = await run(({ orgId }) =>
 		z.enum(["blank", "example"]).parse(from) === "example"
-			? await createExample(orgId)
-			: await core().dashboards.create(orgId, blankDashboard("New dashboard"));
-	redirect(`/dashboards/${created}`);
+			? createExample(orgId)
+			: core().dashboards.create(orgId, blankDashboard("New dashboard")),
+	);
+	if (result.ok) redirect(`/dashboards/${result.value}`);
+	return result.message;
 }
 
 export async function saveDashboard(
@@ -101,6 +104,52 @@ export async function publishDashboard(dashboardId: string, from: number) {
 			orgId,
 			id.parse(dashboardId),
 			revision.parse(from),
+			userId,
+		),
+	);
+}
+
+/** The published versions, newest first. Starts below `before` if it's given. */
+export async function listVersions(dashboardId: string, before?: number) {
+	return run(async ({ orgId }) => {
+		const { versions, more } = await core().dashboards.versions(
+			orgId,
+			id.parse(dashboardId),
+			versionNumber.optional().parse(before),
+		);
+		const names = await namesOf(versions.map((v) => v.publishedBy));
+		return {
+			versions: versions.map(({ number, at, publishedBy }) => ({
+				number,
+				at,
+				by: names.get(publishedBy),
+			})),
+			more,
+		};
+	});
+}
+
+export async function getVersion(dashboardId: string, number: number) {
+	return run(({ orgId }) =>
+		core().dashboards.version(
+			orgId,
+			id.parse(dashboardId),
+			versionNumber.parse(number),
+		),
+	);
+}
+
+export async function restoreVersion(
+	dashboardId: string,
+	from: number,
+	number: number,
+) {
+	return run(({ orgId, userId }) =>
+		core().dashboards.restore(
+			orgId,
+			id.parse(dashboardId),
+			revision.parse(from),
+			versionNumber.parse(number),
 			userId,
 		),
 	);

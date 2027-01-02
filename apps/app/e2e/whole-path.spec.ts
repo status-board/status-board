@@ -8,6 +8,8 @@ const ACCOUNT = {
 	password: "a long password",
 };
 
+const EXAMPLE_TEXT = "Click a widget to change it.";
+
 /** Something on the web with data in it. */
 const REPLY = {
 	shop: {
@@ -325,6 +327,69 @@ test("a screen moves its picture a little, unless it is held still", async ({
 	const still = await screen.screenshot();
 	await minutes(45);
 	expect(await screen.screenshot()).toEqual(still);
+	await tv.close();
+});
+
+test("an earlier version goes back on the screens", async ({ browser }) => {
+	await page.goto("/screens");
+	await page.getByRole("radio", { name: "Make a link to open on it" }).check();
+	await page.getByRole("textbox", { name: "Name" }).fill("Hall");
+	await page.getByRole("button", { name: "Make link" }).click();
+	const link = await page
+		.getByRole("link", { name: /\/screen#/ })
+		.getAttribute("href");
+	const tv = await browser.newContext();
+	const screen = await tv.newPage();
+	watch(screen);
+	await screen.goto(link ?? "");
+	await expect(screen.getByText("Back at two")).toBeVisible();
+
+	await page.goto("/");
+	await page.getByRole("link", { name: "Example" }).first().click();
+	await page.getByRole("button", { name: /^Text, / }).click();
+	const text = page.getByRole("textbox", { name: "Text", exact: true });
+
+	// An earlier version comes back without losing what isn't published.
+	await text.fill("Not ready");
+	await saved();
+	await page.getByRole("button", { name: "Versions" }).click();
+	await expect(
+		page.getByRole("button", { name: /^Version 3 ?On screens.* by Ada$/ }),
+	).toBeVisible();
+	await page.getByRole("button", { name: /^Version 1/ }).click();
+	await expect(page.getByRole("heading", { name: "Version 1" })).toBeVisible();
+	await expect(page.getByText(EXAMPLE_TEXT)).toBeVisible();
+	await page.getByRole("button", { name: "Put on screens" }).click();
+	await expect(page.getByText("Version 1 is back.")).toBeVisible();
+	await expect(text).toHaveValue("Not ready");
+	await expect(screen.getByText(EXAMPLE_TEXT)).toBeVisible({
+		timeout: 12_000,
+	});
+	await expect(screen.getByText("Back at two")).toBeHidden();
+
+	// Without such changes, the editor goes back too.
+	await publish();
+	await page.getByRole("button", { name: "Versions" }).click();
+	await page.getByRole("button", { name: /^Version 2/ }).click();
+	await expect(page.getByRole("heading", { name: "Version 2" })).toBeVisible();
+	await page.getByRole("button", { name: "Put on screens" }).click();
+	await expect(page.getByRole("button", { name: "Published" })).toBeDisabled();
+	await expect(text).toHaveValue("Back at two");
+
+	// What is on the screens can replace changes, and is published already.
+	await text.fill("Never mind");
+	await saved();
+	await page.getByRole("button", { name: "Versions" }).click();
+	page.once("dialog", (d) => d.accept());
+	await page.getByRole("button", { name: "Open in the editor" }).click();
+	await expect(text).toHaveValue("Back at two");
+	await expect(page.getByRole("button", { name: "Published" })).toBeDisabled();
+	await saved();
+	await page.reload();
+	await expect(page.getByRole("button", { name: "Published" })).toBeDisabled();
+	await expect(screen.getByText("Back at two")).toBeVisible({
+		timeout: 12_000,
+	});
 	await tv.close();
 });
 

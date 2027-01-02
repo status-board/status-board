@@ -3,8 +3,8 @@
 Status Board is a dashboard builder for the screens on your wall. You put numbers, charts and lists on a grid in the
 browser, publish, and any screen with a web browser shows it and keeps it up to date.
 
-It is being rebuilt from scratch. The web version works and you can run it yourself. Still to come are the apps for Apple
-TV and Android TV, and a hosted version.
+Use the free hosted beta at [app.status-board.io](https://app.status-board.io), or run it yourself. Still to come are the
+apps for Apple TV and Android TV.
 
 ## Run it yourself
 
@@ -112,6 +112,8 @@ nothing runs there between requests:
 - Requests from screens and open pages refresh whatever data is due. While there are none, it waits.
 - A production deploy updates the database, as its last step. The version before it keeps running for a moment, so a
   migration has to work with both. Set `DATABASE_URL_UNPOOLED` if `DATABASE_URL` goes through a connection pooler.
+
+[docs/monitoring.md](docs/monitoring.md) says how to watch it, and what to do when something breaks.
 
 ### Changing the database
 

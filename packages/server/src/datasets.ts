@@ -17,6 +17,7 @@ import type { Dashboards } from "./dashboards.ts";
 import { UserError } from "./errors.ts";
 import type { Limiter } from "./limits.ts";
 import type { Db } from "./prisma/db.ts";
+import { about, report } from "./report.ts";
 
 export const datasetInput = z.object({
 	name: z.string().trim().min(1, "Give the data a name").max(80),
@@ -41,6 +42,32 @@ type Row = NonNullable<
 const LEASE = 60_000;
 const HOUR = 3_600_000;
 const MAX_PUSH = 256 * 1024;
+
+/** What people see when it isn't their source that failed, but us. */
+export const OUR_FAULT = "Something went wrong on our side.";
+
+export type Refreshed = {
+	/** `failed` is a source that doesn't work, and `broken` is a mistake of ours. */
+	outcome: "worked" | "failed" | "broken";
+	/** When it should have started, and when it did. */
+	due: number;
+	began: number;
+};
+
+/**
+ * Whether a refresh failed because of us. A source that is down, or answers with
+ * something odd, is a `UserError`. But one that our own code tripped over isn't
+ * the fault of the source. An error with a code comes from Node.js, about a bad
+ * address for example.
+ */
+export function isOurs(error: unknown): boolean {
+	if (!(error instanceof UserError)) return true;
+	const { cause } = error;
+	return (
+		(cause instanceof TypeError || cause instanceof ReferenceError) &&
+		!("code" in cause)
+	);
+}
 
 /** Where a source sends its secrets. Null if it has none to send. */
 function destination(source: Source): string | null {
@@ -143,9 +170,9 @@ export function createDatasets(
 		};
 	}
 
-	async function refresh(row: Row): Promise<void> {
+	async function refresh(row: Row): Promise<Refreshed["outcome"]> {
 		const source = sourceFormat.parse(row.source);
-		if (source.type === "fixed" || source.type === "push") return;
+		if (source.type === "fixed" || source.type === "push") return "worked";
 		// Skips the answer if the dataset was changed or deleted meanwhile.
 		const current = model.where({ id: row.id, revision: row.revision });
 		try {
@@ -157,21 +184,24 @@ export function createDatasets(
 				failures: 0,
 				nextRefreshAt: new Date(Date.now() + nextWait(row.refreshSeconds, 0)),
 			});
+			return "worked";
 		} catch (error) {
-			if (!(error instanceof UserError)) {
-				console.error(`Dataset ${row.id} failed`, error);
-			}
+			const ours = isOurs(error);
+			if (ours) report("refresh_failed", error, { dataset: row.id });
 			const failures = row.failures + 1;
-			await current.updateFirst({
-				error:
-					error instanceof UserError
-						? error.message
-						: "Something went wrong on our side.",
-				failures,
-				nextRefreshAt: new Date(
-					Date.now() + nextWait(row.refreshSeconds, failures),
-				),
-			});
+			try {
+				await current.updateFirst({
+					error: ours ? OUR_FAULT : (error as UserError).message,
+					failures,
+					nextRefreshAt: new Date(
+						Date.now() + nextWait(row.refreshSeconds, failures),
+					),
+				});
+			} catch (again) {
+				// The database is away. If that is why it failed, it's reported already.
+				throw ours ? error : again;
+			}
+			return ours ? "broken" : "failed";
 		}
 	}
 
@@ -356,7 +386,9 @@ export function createDatasets(
 				.all();
 			for (const row of rows) {
 				if (row.value === null) continue;
-				data[row.id] = widgetData.parse(row.value);
+				data[row.id] = await about({ dataset: row.id }, async () =>
+					widgetData.parse(row.value),
+				);
 				const { type } = sourceFormat.parse(row.source);
 				const since = staleSince(
 					type,
@@ -370,10 +402,12 @@ export function createDatasets(
 		},
 
 		/** Refreshes one dataset that is due. False when there are none. */
-		async refreshNext(): Promise<boolean> {
+		async refreshNext(done?: (refreshed: Refreshed) => void): Promise<boolean> {
 			const row = await claim();
 			if (!row) return false;
-			await refresh(row);
+			const began = Date.now();
+			const outcome = await about({ dataset: row.id }, () => refresh(row));
+			done?.({ outcome, due: row.nextRefreshAt?.getTime() ?? began, began });
 			return true;
 		},
 	};

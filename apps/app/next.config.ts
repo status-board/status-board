@@ -10,7 +10,11 @@ const securityHeaders = [
 const config: NextConfig = {
 	// Otherwise Next.js writes an AGENTS.md file.
 	agentRules: false,
-	experimental: { agentUpgrade: false },
+	experimental: {
+		agentUpgrade: false,
+		// So that an error in the logs names the function it happened in.
+		turbopackMinify: { server: false, client: true },
+	},
 	poweredByHeader: false,
 	// Vercel packs the server in its own way.
 	output: process.env.VERCEL ? undefined : "standalone",

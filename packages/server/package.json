@@ -4,7 +4,10 @@
 	"private": true,
 	"license": "MIT",
 	"type": "module",
-	"exports": "./src/index.ts",
+	"exports": {
+		".": "./src/index.ts",
+		"./report": "./src/report.ts"
+	},
 	"scripts": {
 		"db:emit": "prisma contract emit",
 		"db:plan": "prisma migration plan --from \"$(ls migrations/app | tail -1)\"",

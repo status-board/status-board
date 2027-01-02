@@ -1,6 +1,7 @@
 import { font, look } from "@status-board/widgets";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
+import { Drift } from "./Drift.tsx";
 
 const night = look({ preset: "night", colors: {}, corners: "soft" });
 
@@ -10,27 +11,28 @@ type Props = { width: number; height: number; children: ReactNode };
 export function Message({ width, height, children }: Props) {
 	const u = Math.min(width / 1920, height / 1080);
 	return (
-		<View
-			style={{
-				width,
-				height,
-				padding: 120 * u,
-				justifyContent: "center",
-				backgroundColor: night.page,
-			}}
-		>
-			<Text
+		<Drift color={night.page}>
+			<View
 				style={{
-					fontFamily: font.regular,
-					fontSize: 52 * u,
-					lineHeight: 74 * u,
-					color: night.text,
-					maxWidth: 1400 * u,
+					width,
+					height,
+					padding: 120 * u,
+					justifyContent: "center",
 				}}
 			>
-				{children}
-			</Text>
-		</View>
+				<Text
+					style={{
+						fontFamily: font.regular,
+						fontSize: 52 * u,
+						lineHeight: 74 * u,
+						color: night.text,
+						maxWidth: 1400 * u,
+					}}
+				>
+					{children}
+				</Text>
+			</View>
+		</Drift>
 	);
 }
 

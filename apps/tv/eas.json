@@ -1,0 +1,29 @@
+{
+	"cli": {
+		"version": ">=28.5.0",
+		"appVersionSource": "local"
+	},
+	"build": {
+		"base": {
+			"node": "26.15.1",
+			"pnpm": "12.31.0",
+			"env": { "EXPO_TV": "1" }
+		},
+		"test": {
+			"extends": "base",
+			"distribution": "internal",
+			"android": { "buildType": "apk" },
+			"ios": { "simulator": true }
+		},
+		"store": {
+			"extends": "base",
+			"distribution": "store",
+			"android": { "buildType": "app-bundle" }
+		}
+	},
+	"submit": {
+		"store": {
+			"android": { "track": "internal", "releaseStatus": "draft" }
+		}
+	}
+}

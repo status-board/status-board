@@ -1,0 +1,516 @@
+import { randomUUID } from "node:crypto";
+import { readdirSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { fileURLToPath } from "node:url";
+import { type Dashboard, dashboard, type Source } from "@status-board/schema";
+import { Client } from "pg";
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+import { createVault, newToken } from "./crypto.ts";
+import { nextWait, staleSince } from "./datasets.ts";
+import { type Core, createCore, migrate, startWorker } from "./index.ts";
+
+const ADMIN_URL =
+	process.env.TEST_DATABASE_URL ??
+	"postgres://postgres:postgres@127.0.0.1:5432/postgres";
+const name = `sb_test_${randomUUID().replaceAll("-", "")}`;
+const url = new URL(ADMIN_URL);
+url.pathname = `/${name}`;
+
+async function admin(sql: string) {
+	const client = new Client({ connectionString: ADMIN_URL });
+	await client.connect();
+	await client.query(sql);
+	await client.end();
+}
+
+const migrationsDir = fileURLToPath(new URL("../migrations", import.meta.url));
+const MIGRATIONS = readdirSync(`${migrationsDir}/app`).length;
+const update = () => migrate({ databaseUrl: url.href, migrationsDir });
+
+const secret = "a secret that is only used in these tests";
+let core: Core;
+let org: string;
+/** What the test site answers, and the headers it was last sent. */
+let reply: () => { status?: number; body?: unknown; wait?: Promise<unknown> };
+let sent: Record<string, unknown> = {};
+let site: string;
+const server = createServer(async (req, res) => {
+	sent = req.headers;
+	const { status = 200, body, wait } = reply();
+	await wait;
+	res.writeHead(status).end(JSON.stringify(body));
+});
+
+beforeAll(async () => {
+	await admin(`CREATE DATABASE ${name}`);
+	// As when two servers start together.
+	const applied = await Promise.all([update(), update()]);
+	expect(applied.toSorted()).toEqual([0, MIGRATIONS]);
+	core = createCore({
+		databaseUrl: url.href,
+		secret,
+		allowPrivateNetwork: true,
+	});
+	await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+	site = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}, 60_000);
+
+afterAll(async () => {
+	server.close();
+	await core?.close();
+	await admin(`DROP DATABASE IF EXISTS ${name}`);
+});
+
+beforeEach(async () => {
+	org = randomUUID();
+	reply = () => ({ body: { n: 1 } });
+	// Leftovers from another test would be refreshed first.
+	await core.pool.query('DELETE FROM "Dataset"');
+});
+
+const board = (...widgets: unknown[]): Dashboard =>
+	dashboard.parse({
+		formatVersion: 1,
+		name: "Team",
+		grid: { columns: 4, rows: 2 },
+		widgets,
+	});
+const numberWidget = (datasetId?: string) => ({
+	id: "a",
+	type: "number",
+	...(datasetId && { datasetId }),
+	position: { x: 0, y: 0, w: 1, h: 1 },
+});
+const json = (path = "/"): Source => ({
+	type: "json",
+	url: site + path,
+	mapping: { kind: "number", value: "n" },
+});
+const fixed = (value: number): Source => ({
+	type: "fixed",
+	data: { kind: "number", value },
+});
+const row = async (id: string) =>
+	(await core.pool.query('SELECT * FROM "Dataset" WHERE id = $1', [id]))
+		.rows[0];
+
+describe("dashboards", () => {
+	it("saves, and refuses a save based on an older copy", async () => {
+		const id = await core.dashboards.create(org, board());
+		const next = await core.dashboards.save(org, id, 1, {
+			...board(),
+			name: "Ops",
+		});
+		expect(next).toBe(2);
+		await expect(core.dashboards.save(org, id, 1, board())).rejects.toThrow(
+			"Someone else changed this dashboard",
+		);
+		expect(await core.dashboards.get(org, id)).toMatchObject({
+			draft: { name: "Ops" },
+			revision: 2,
+			published: null,
+		});
+	});
+
+	it("keeps what is on the screens until the next publish", async () => {
+		const id = await core.dashboards.create(org, board());
+		await core.dashboards.publish(org, id, 1, "user");
+		await core.dashboards.save(org, id, 1, { ...board(), name: "Draft" });
+		expect(await core.dashboards.published(org, id)).toMatchObject({
+			name: "Team",
+		});
+		expect((await core.dashboards.get(org, id))?.published).toMatchObject({
+			number: 1,
+			current: false,
+		});
+		await core.dashboards.publish(org, id, 2, "user");
+		expect((await core.dashboards.get(org, id))?.published).toMatchObject({
+			number: 2,
+			current: true,
+		});
+	});
+
+	it("numbers versions that are published at the same moment", async () => {
+		const id = await core.dashboards.create(org, board());
+		const numbers = await Promise.all(
+			[1, 2, 3, 4].map(() => core.dashboards.publish(org, id, 1, "user")),
+		);
+		expect(numbers.sort()).toEqual([1, 2, 3, 4]);
+	});
+
+	it("doesn't publish unfinished widgets", async () => {
+		const id = await core.dashboards.create(org, board(numberWidget()));
+		await expect(core.dashboards.publish(org, id, 1, "user")).rejects.toThrow(
+			"aren't finished",
+		);
+	});
+
+	it("hides dashboards from other organizations", async () => {
+		const id = await core.dashboards.create(org, board());
+		await core.dashboards.publish(org, id, 1, "user");
+		const other = randomUUID();
+		expect(await core.dashboards.list(other)).toEqual([]);
+		expect(await core.dashboards.get(other, id)).toBeNull();
+		expect(await core.dashboards.published(other, id)).toBeNull();
+		await expect(core.dashboards.save(other, id, 1, board())).rejects.toThrow(
+			"no longer exists",
+		);
+		await expect(core.dashboards.publish(other, id, 1, "user")).rejects.toThrow(
+			"no longer exists",
+		);
+		await core.dashboards.remove(other, id);
+		expect(await core.dashboards.get(org, id)).not.toBeNull();
+	});
+});
+
+describe("datasets", () => {
+	it("fetches on time and keeps the last value when the source breaks", async () => {
+		const id = await core.datasets.create(org, {
+			name: "Orders",
+			source: json(),
+		});
+		expect(await core.datasets.refreshNext()).toBe(true);
+		expect(await core.datasets.get(org, id)).toMatchObject({
+			value: { kind: "number", value: 1 },
+			error: undefined,
+		});
+		expect(await core.datasets.refreshNext()).toBe(false);
+
+		reply = () => ({ status: 500 });
+		await core.pool.query(
+			'UPDATE "Dataset" SET "nextRefreshAt" = now() - interval \'1 second\'',
+		);
+		await core.datasets.refreshNext();
+		expect(await core.datasets.get(org, id)).toMatchObject({
+			value: { value: 1 },
+			error: "The site answered with an error (500).",
+		});
+		expect((await row(id)).failures).toBe(1);
+	});
+
+	it("gives each due dataset to one worker only", async () => {
+		let asked = 0;
+		reply = () => {
+			asked++;
+			return { body: { n: 1 } };
+		};
+		for (let i = 0; i < 12; i++) {
+			await core.datasets.create(org, { name: `D${i}`, source: json() });
+		}
+		const workers = [1, 2, 3].map(() =>
+			startWorker(core.datasets, { lanes: 3, idle: 10 }),
+		);
+		await vi.waitFor(async () => {
+			const all = await core.datasets.list(org);
+			expect(all.every((d) => d.value)).toBe(true);
+		});
+		await Promise.all(workers.map((stop) => stop()));
+		expect(asked).toBe(12);
+	});
+
+	it("drops an answer that arrives after the source was changed", async () => {
+		let release = () => {};
+		const wait = new Promise<void>((done) => {
+			release = done;
+		});
+		let asked = () => {};
+		const started = new Promise<void>((done) => {
+			asked = done;
+		});
+		reply = () => {
+			asked();
+			return { body: { n: 1 }, wait };
+		};
+		const id = await core.datasets.create(org, { name: "A", source: json() });
+		const refreshing = core.datasets.refreshNext();
+		await started;
+		await core.datasets.update(org, id, { name: "A", source: fixed(99) });
+		release();
+		await refreshing;
+		expect((await core.datasets.get(org, id))?.value).toMatchObject({
+			value: 99,
+		});
+		expect((await row(id)).nextRefreshAt).toBeNull();
+	});
+
+	it("encrypts secrets, sends them, and never gives them back", async () => {
+		const id = await core.datasets.create(org, {
+			name: "A",
+			source: json(),
+			secrets: { "X-Key": "hunter2" },
+		});
+		expect(JSON.stringify(await row(id))).not.toContain("hunter2");
+		const seen = await core.datasets.get(org, id);
+		expect(JSON.stringify(seen)).not.toContain("hunter2");
+		expect(seen?.secretNames).toEqual(["X-Key"]);
+		await core.datasets.refreshNext();
+		expect(sent["x-key"]).toBe("hunter2");
+	});
+
+	it("doesn't send saved secrets to another site", async () => {
+		const id = await core.datasets.create(org, {
+			name: "A",
+			source: json(),
+			secrets: { "X-Key": "hunter2" },
+		});
+		sent = {};
+		const elsewhere = {
+			...json(),
+			url: site.replace("127.0.0.1", "localhost"),
+		} as Extract<Source, { type: "json" }>;
+		for (const attempt of [
+			() => core.datasets.tryOut(org, { source: elsewhere }, id),
+			() => core.datasets.look(org, { url: elsewhere.url }, id),
+			() => core.datasets.update(org, id, { name: "A", source: elsewhere }),
+		]) {
+			await expect(attempt()).rejects.toThrow("enter the headers again");
+		}
+		expect(sent).toEqual({});
+		// Another path on the same site is fine.
+		await core.datasets.tryOut(org, { source: json("/other") }, id);
+		expect(sent["x-key"]).toBe("hunter2");
+	});
+
+	it("keeps the value when only the name changes", async () => {
+		const id = await core.datasets.create(org, { name: "A", source: json() });
+		await core.datasets.refreshNext();
+		await core.datasets.update(org, id, { name: "B", source: json() });
+		expect(await core.datasets.get(org, id)).toMatchObject({
+			name: "B",
+			value: { value: 1 },
+		});
+	});
+
+	it("takes pushed data of the right kind with the newest token only", async () => {
+		const id = await core.datasets.create(org, {
+			name: "A",
+			source: { type: "push", kind: "number" },
+		});
+		const old = await core.datasets.createPushToken(org, id);
+		const token = await core.datasets.createPushToken(org, id);
+		expect(await core.datasets.push(old, { value: 1 })).toBe(false);
+		expect(await core.datasets.push(token, { value: 5 })).toBe(true);
+		expect((await core.datasets.get(org, id))?.value).toEqual({
+			kind: "number",
+			value: 5,
+		});
+		for (const [body, message] of [
+			[{ value: "5" }, "value: "],
+			[{ kind: "table", columns: ["A"], rows: [] }, 'of the kind "number"'],
+			[[1], "JSON object"],
+		] as const) {
+			await expect(core.datasets.push(token, body)).rejects.toThrow(message);
+		}
+	});
+
+	it("can't be deleted while a screen still draws it", async () => {
+		const id = await core.datasets.create(org, { name: "A", source: fixed(1) });
+		const boardId = await core.dashboards.create(org, board(numberWidget(id)));
+		await core.dashboards.publish(org, boardId, 1, "user");
+		await core.dashboards.save(org, boardId, 1, board());
+		await expect(core.datasets.remove(org, id)).rejects.toThrow(
+			"Team still uses this data",
+		);
+		await core.dashboards.publish(org, boardId, 2, "user");
+		await core.datasets.remove(org, id);
+		expect(await core.datasets.get(org, id)).toBeNull();
+	});
+
+	it("hides datasets from other organizations", async () => {
+		const id = await core.datasets.create(org, { name: "A", source: fixed(1) });
+		const other = randomUUID();
+		expect(await core.datasets.get(other, id)).toBeNull();
+		expect(await core.datasets.values(other, [id])).toEqual({
+			data: {},
+			stale: {},
+		});
+		await expect(
+			core.datasets.update(other, id, { name: "B", source: fixed(2) }),
+		).rejects.toThrow("no longer exists");
+		await expect(core.datasets.createPushToken(other, id)).rejects.toThrow(
+			"no longer exists",
+		);
+		await core.datasets.remove(other, id);
+		expect((await core.datasets.get(org, id))?.name).toBe("A");
+	});
+
+	it("waits longer after each failure, up to an hour", () => {
+		expect([0, 1, 2, 9].map((f) => nextWait(60, f) / 1000)).toEqual([
+			60, 120, 240, 3600,
+		]);
+		expect(nextWait(21_600, 3)).toBe(21_600_000);
+	});
+
+	it("calls fetched data stale after two missed refreshes", () => {
+		const at = new Date(0);
+		expect(staleSince("json", 300, at, 600_000)).toBeUndefined();
+		expect(staleSince("json", 300, at, 700_000)).toBe(at);
+		expect(staleSince("fixed", 300, at, 9e9)).toBeUndefined();
+	});
+});
+
+describe("screens", () => {
+	it("goes from a code to a live dashboard, and back after removal", async () => {
+		const token = newToken();
+		const first = await core.screens.state(token);
+		if (first.state !== "pairing") throw new Error("Expected a code");
+		expect(first.code).toMatch(/^[A-Z2-9]{6}$/);
+		expect(await core.screens.state(token)).toEqual(first);
+
+		const datasetId = await core.datasets.create(org, {
+			name: "A",
+			source: fixed(7),
+		});
+		const dashboardId = await core.dashboards.create(
+			org,
+			board(numberWidget(datasetId)),
+		);
+		// People add spaces and use small letters.
+		const code =
+			`${first.code.slice(0, 3)} ${first.code.slice(3)}`.toLowerCase();
+		const id = await core.screens.add(org, {
+			code,
+			name: "Lobby",
+			dashboardId,
+		});
+		expect(await core.screens.state(token)).toEqual({
+			state: "empty",
+			screen: "Lobby",
+		});
+		await core.dashboards.publish(org, dashboardId, 1, "user");
+		expect(await core.screens.state(token)).toMatchObject({
+			state: "showing",
+			dashboard: { name: "Team" },
+			data: { [datasetId]: { value: 7 } },
+			stale: {},
+		});
+		expect(await core.screens.list(org)).toMatchObject([
+			{ name: "Lobby", online: true },
+		]);
+
+		await expect(
+			core.screens.add(org, { code, name: "Copy", dashboardId }),
+		).rejects.toThrow("No screen is showing that code");
+		await core.screens.remove(org, id);
+		expect((await core.screens.state(token)).state).toBe("pairing");
+	});
+
+	it("refuses an expired code and gives the screen a new one", async () => {
+		const token = newToken();
+		const first = await core.screens.state(token);
+		if (first.state !== "pairing") throw new Error("Expected a code");
+		await core.pool.query(
+			`UPDATE "Pairing" SET "expiresAt" = now() - interval '1 second'`,
+		);
+		await expect(
+			core.screens.add(org, {
+				code: first.code,
+				name: "Lobby",
+				dashboardId: null,
+			}),
+		).rejects.toThrow("No screen is showing that code");
+		expect(await core.screens.state(token)).not.toEqual(first);
+	});
+
+	it("gives one address a limited number of codes at a time", async () => {
+		const tokens = Array.from({ length: 30 }, newToken);
+		for (const token of tokens) {
+			expect(await core.screens.state(token, "1.2.3.4")).toMatchObject({
+				state: "pairing",
+			});
+		}
+		const late = newToken();
+		expect(await core.screens.state(late, "1.2.3.4")).toEqual({
+			state: "busy",
+		});
+		// The ones that are waiting already keep their code.
+		expect(await core.screens.state(tokens[0] ?? "", "1.2.3.4")).toMatchObject({
+			state: "pairing",
+		});
+		expect(await core.screens.state(newToken(), "1.2.3.5")).toMatchObject({
+			state: "pairing",
+		});
+		await core.pool.query(
+			`UPDATE "Pairing" SET "expiresAt" = now() - interval '1 second' WHERE "address" = '1.2.3.4'`,
+		);
+		expect(await core.screens.state(late, "1.2.3.4")).toMatchObject({
+			state: "pairing",
+		});
+	});
+
+	it("stops giving out codes when there are far too many, but screens keep working", async () => {
+		const added = await core.screens.addLink(org, {
+			name: "Lobby",
+			dashboardId: null,
+		});
+		await core.pool.query(
+			`INSERT INTO "Pairing" ("code", "tokenHash", "address", "expiresAt")
+			 SELECT 'flood' || n, 'flood' || n, 'flood' || n, now() + interval '1 minute'
+			 FROM generate_series(1, 10000) AS n`,
+		);
+		try {
+			expect(await core.screens.state(newToken(), "1.2.3.6")).toEqual({
+				state: "busy",
+			});
+			expect(await core.screens.state(added, "1.2.3.6")).toMatchObject({
+				state: "empty",
+			});
+		} finally {
+			await core.pool.query(`DELETE FROM "Pairing" WHERE "code" LIKE 'flood%'`);
+		}
+	});
+
+	it("can't show a dashboard of another organization", async () => {
+		const dashboardId = await core.dashboards.create(randomUUID(), board());
+		await expect(
+			core.screens.addLink(org, { name: "Lobby", dashboardId }),
+		).rejects.toThrow("no longer exists");
+	});
+
+	it("never shows another organization's data, even if a dashboard names it", async () => {
+		const theirs = await core.datasets.create(randomUUID(), {
+			name: "Secret",
+			source: fixed(1),
+		});
+		const dashboardId = await core.dashboards.create(
+			org,
+			board(numberWidget(theirs)),
+		);
+		await core.dashboards.publish(org, dashboardId, 1, "user");
+		const token = await core.screens.addLink(org, {
+			name: "Lobby",
+			dashboardId,
+		});
+		expect(await core.screens.state(token)).toMatchObject({ data: {} });
+	});
+
+	it("stays when its dashboard is deleted", async () => {
+		const dashboardId = await core.dashboards.create(org, board());
+		await core.screens.addLink(org, { name: "Lobby", dashboardId });
+		await core.dashboards.remove(org, dashboardId);
+		expect(await core.screens.list(org)).toMatchObject([
+			{ name: "Lobby", dashboardId: undefined },
+		]);
+	});
+});
+
+describe("vault", () => {
+	it("only opens a secret for the dataset it belongs to, with the same key", () => {
+		const vault = createVault(secret);
+		const sealed = vault.seal({ a: "b" }, "one");
+		expect(vault.open(sealed, "one")).toEqual({ a: "b" });
+		expect(() => vault.open(sealed, "two")).toThrow();
+		expect(() => createVault(`${secret}!`).open(sealed, "one")).toThrow();
+		expect(() => vault.open(`${sealed.slice(0, -2)}xx`, "one")).toThrow();
+		expect(() => createVault("short")).toThrow("32 characters");
+	});
+});

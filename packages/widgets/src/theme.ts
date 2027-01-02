@@ -1,17 +1,24 @@
-export const color = {
-	page: "#0d1319",
-	surface: "#17202a",
-	text: "#f2f5f8",
-	textMuted: "#a3b0bd",
-	grid: "#2b3744",
-	axis: "#435262",
-} as const;
-
-/** Checked for color blindness and contrast on `surface`. Keep the order. */
-export const seriesColors = ["#338ced", "#e76624", "#00a888"] as const;
+import { type Palette, palette, type Theme, theme } from "@status-board/schema";
+import { createContext, useContext } from "react";
 
 /** Each app loads these two fonts under these names. */
 export const font = {
 	regular: "Exo_400Regular",
 	semibold: "Exo_600SemiBold",
 } as const;
+
+export type Look = Palette & {
+	/** How round the corners are, on a 1920 x 1080 screen. */
+	radius: number;
+};
+
+const RADIUS = { square: 0, soft: 16, round: 40 } as const;
+
+export function look(theme: Theme): Look {
+	return { ...palette(theme), radius: RADIUS[theme.corners] };
+}
+
+const LookContext = createContext<Look>(look(theme.parse({})));
+
+export const LookProvider = LookContext.Provider;
+export const useLook = () => useContext(LookContext);

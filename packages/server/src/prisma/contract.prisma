@@ -1,0 +1,83 @@
+// use prisma-8
+
+capabilities {
+  +postgres15
+  +postgresDriver
+}
+
+model Dashboard {
+  id        String             @id @onCreate(uuid(7))
+  /// Comes from the sign-in system, which keeps its own tables.
+  orgId     String
+  name      String
+  draft     Json(storage: jsonb)
+  /// Goes up with every save, so two editors can't overwrite each other.
+  revision  Int                @default(1)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @default(now()) @onUpdate(now())
+  versions  DashboardVersion[]
+  screens   Screen[]
+
+  @@index([orgId])
+}
+
+/// A published copy. Never changed afterwards. Screens show the newest one.
+model DashboardVersion {
+  id          String    @id @onCreate(uuid(7))
+  dashboard   Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  dashboardId String
+  number      Int
+  content     Json(storage: jsonb)
+  publishedBy String
+  createdAt   DateTime  @default(now())
+
+  @@unique([dashboardId, number])
+}
+
+model Dataset {
+  id             String    @id @onCreate(uuid(7))
+  orgId          String
+  name           String
+  source         Json(storage: jsonb)
+  /// Encrypted headers and tokens.
+  secrets        String?
+  refreshSeconds Int       @default(300)
+  /// Goes up with every change, so a slow fetch can't save an answer to an old question.
+  revision       Int       @default(1)
+  /// Null when there is nothing to fetch.
+  nextRefreshAt  DateTime?
+  value          Json(storage: jsonb)?
+  valueAt        DateTime?
+  error          String?
+  failures       Int       @default(0)
+  pushHash       String?   @unique
+  createdAt      DateTime  @default(now())
+
+  @@index([orgId])
+  @@index([nextRefreshAt])
+}
+
+model Screen {
+  id          String     @id @onCreate(uuid(7))
+  orgId       String
+  name        String
+  dashboard   Dashboard? @relation(fields: [dashboardId], references: [id], onDelete: SetNull)
+  dashboardId String?
+  tokenHash   String     @unique
+  lastSeenAt  DateTime?
+  createdAt   DateTime   @default(now())
+
+  @@index([orgId])
+}
+
+/// A screen that is showing its code and waiting to be added.
+model Pairing {
+  code      String   @id
+  tokenHash String   @unique
+  /// Where the screen asked from, to limit how many codes one place can get.
+  address   String?
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@index([address])
+}

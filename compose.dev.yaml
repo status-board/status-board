@@ -1,0 +1,14 @@
+# A database for development: docker compose -f compose.dev.yaml up -d
+name: status-board-dev
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: status-board
+    ports: ["127.0.0.1:54320:5432"]
+    volumes:
+      - db:/var/lib/postgresql
+
+volumes:
+  db:

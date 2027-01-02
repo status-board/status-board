@@ -8,10 +8,12 @@
 		"dev": "vite --port 3001",
 		"build": "vite build",
 		"preview": "vite preview --port 3001",
+		"test": "vitest run",
 		"typecheck": "tsc"
 	},
 	"dependencies": {
 		"@expo-google-fonts/exo": "0.4.2",
+		"@status-board/schema": "workspace:*",
 		"@status-board/widgets": "workspace:*",
 		"react": "19.3.0",
 		"react-dom": "19.3.0",
@@ -24,6 +26,7 @@
 		"@types/react": "19.3.4",
 		"@types/react-dom": "19.3.0",
 		"typescript": "7.1.2",
-		"vite": "8.4.6"
+		"vite": "8.4.6",
+		"vitest": "5.1.2"
 	}
 }

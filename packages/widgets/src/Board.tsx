@@ -1,54 +1,94 @@
 import {
 	DATA_KIND,
 	type Dashboard,
+	datasetOf,
 	type Widget,
 	type WidgetData,
 } from "@status-board/schema";
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { View } from "react-native";
+import { CalendarWidget } from "./CalendarWidget.tsx";
 import { ChartWidget } from "./ChartWidget.tsx";
+import { ClockWidget } from "./ClockWidget.tsx";
+import { ImageWidget } from "./ImageWidget.tsx";
 import { Label } from "./Label.tsx";
-import { boardArea, HEADER, screenUnit, widgetRect } from "./layout.ts";
+import { boardArea, gridArea, screenUnit, widgetRect } from "./layout.ts";
 import { Note } from "./Note.tsx";
 import { NumberWidget } from "./NumberWidget.tsx";
+import { StatusWidget } from "./StatusWidget.tsx";
 import { TableWidget } from "./TableWidget.tsx";
-import { color } from "./theme.ts";
+import { TextWidget } from "./TextWidget.tsx";
+import { LookProvider, look, useLook } from "./theme.ts";
 
 type Props = {
 	dashboard: Dashboard;
 	/** The latest data for each dataset id. */
 	data: Record<string, WidgetData | undefined>;
+	/** When each dataset that has stopped updating last worked. */
+	stale?: Record<string, string | undefined>;
 	width: number;
 	height: number;
 };
 
 /** Draws a whole dashboard into a box of the given size. */
-export function Board({ dashboard, data, width, height }: Props) {
+export function Board({ dashboard, data, stale, width, height }: Props) {
 	const u = screenUnit(width, height);
-	const area = boardArea(width, height);
-	const grid = { width: area.width, height: area.height - HEADER * u };
+	const board = boardArea(width, height);
+	const area = gridArea(width, height, dashboard);
+	const theme = useMemo(() => look(dashboard.theme), [dashboard.theme]);
 	return (
-		<View style={{ width, height, backgroundColor: color.page }}>
-			<View style={{ position: "absolute", left: area.x, top: area.y }}>
-				<Label strong size={44 * u}>
-					{dashboard.name}
-				</Label>
+		<LookProvider value={theme}>
+			<View style={{ width, height, backgroundColor: theme.page }}>
+				{dashboard.showName && (
+					<View
+						style={{
+							position: "absolute",
+							left: board.x,
+							top: board.y,
+							width: board.width,
+						}}
+					>
+						<Label strong size={44 * u}>
+							{dashboard.name}
+						</Label>
+					</View>
+				)}
+				{dashboard.widgets.map((widget) => {
+					const rect = widgetRect(widget.position, dashboard.grid, area, u);
+					const id = datasetOf(widget);
+					return (
+						<WidgetCard
+							key={widget.id}
+							widget={widget}
+							data={id ? data[id] : undefined}
+							staleSince={id ? stale?.[id] : undefined}
+							x={area.x + rect.x}
+							y={area.y + rect.y}
+							width={rect.width}
+							height={rect.height}
+							u={u}
+						/>
+					);
+				})}
 			</View>
-			{dashboard.widgets.map((widget) => {
-				const rect = widgetRect(widget.position, dashboard.grid, grid, u);
-				return (
-					<WidgetCard
-						key={widget.id}
-						widget={widget}
-						data={"datasetId" in widget ? data[widget.datasetId] : undefined}
-						x={area.x + rect.x}
-						y={area.y + HEADER * u + rect.y}
-						width={rect.width}
-						height={rect.height}
-						u={u}
-					/>
-				);
-			})}
+		</LookProvider>
+	);
+}
+
+type PreviewProps = {
+	widget: Widget;
+	data: WidgetData | undefined;
+	width: number;
+	height: number;
+	/** The size of one 1920 x 1080 pixel. */
+	u: number;
+};
+
+/** Draws one widget by itself, for trying out its data. */
+export function WidgetPreview(props: PreviewProps) {
+	return (
+		<View style={{ width: props.width, height: props.height }}>
+			<WidgetCard {...props} x={0} y={0} staleSince={undefined} />
 		</View>
 	);
 }
@@ -56,6 +96,7 @@ export function Board({ dashboard, data, width, height }: Props) {
 type CardProps = {
 	widget: Widget;
 	data: WidgetData | undefined;
+	staleSince: string | undefined;
 	x: number;
 	y: number;
 	width: number;
@@ -63,11 +104,25 @@ type CardProps = {
 	u: number;
 };
 
+/** An old number that looks current is worse than no number. */
+function staleText(since: string): string {
+	return `Last updated ${new Date(since).toLocaleString(undefined, {
+		day: "numeric",
+		month: "short",
+		hour: "2-digit",
+		minute: "2-digit",
+	})}`;
+}
+
 /** Only redraws when its own data changes. */
 const WidgetCard = memo(function WidgetCard(props: CardProps) {
-	const { widget, x, y, width, height, u } = props;
-	const padding = 32 * u;
+	const { widget, data, staleSince, x, y, width, height, u } = props;
+	const theme = useLook();
+	// A picture without a title goes right to the edges.
+	const bare = widget.type === "image" && !widget.title && widget.url;
+	const padding = bare ? 0 : 32 * u;
 	const title = widget.title ? 56 * u : 0;
+	const footer = staleSince && data ? 40 * u : 0;
 	return (
 		<View
 			style={{
@@ -77,8 +132,8 @@ const WidgetCard = memo(function WidgetCard(props: CardProps) {
 				width,
 				height,
 				padding,
-				borderRadius: 16 * u,
-				backgroundColor: color.surface,
+				borderRadius: theme.radius * u,
+				backgroundColor: theme.surface,
 				overflow: "hidden",
 			}}
 		>
@@ -89,22 +144,38 @@ const WidgetCard = memo(function WidgetCard(props: CardProps) {
 					</Label>
 				</View>
 			)}
-			<Content
-				widget={widget}
-				data={props.data}
-				width={width - 2 * padding}
-				height={height - 2 * padding - title}
-				u={u}
-			/>
+			<View style={{ height: height - 2 * padding - title - footer }}>
+				<Content
+					widget={widget}
+					data={data}
+					width={width - 2 * padding}
+					height={height - 2 * padding - title - footer}
+					u={u}
+				/>
+			</View>
+			{footer > 0 && staleSince && (
+				<View style={{ height: footer, justifyContent: "flex-end" }}>
+					<Label size={24 * u} style={{ color: theme.status.warning }}>
+						{staleText(staleSince)}
+					</Label>
+				</View>
+			)}
 		</View>
 	);
 });
 
-function Content({ widget, data, ...size }: Omit<CardProps, "x" | "y">) {
+type ContentProps = Pick<
+	CardProps,
+	"widget" | "data" | "width" | "height" | "u"
+>;
+
+function Content({ widget, data, ...size }: ContentProps) {
+	const { u, height } = size;
 	const kind = DATA_KIND[widget.type];
-	if (kind && !data) return <Note u={size.u}>Waiting for data</Note>;
+	if (kind && !datasetOf(widget)) return <Note u={u}>No data chosen</Note>;
+	if (kind && !data) return <Note u={u}>Waiting for data</Note>;
 	if (kind && data?.kind !== kind) {
-		return <Note u={size.u}>This data doesn't fit this widget</Note>;
+		return <Note u={u}>This data doesn't fit this widget</Note>;
 	}
 	if (widget.type === "number" && data?.kind === "number") {
 		return <NumberWidget data={data} {...size} />;
@@ -113,7 +184,24 @@ function Content({ widget, data, ...size }: Omit<CardProps, "x" | "y">) {
 		return <ChartWidget data={data} style={widget.style} {...size} />;
 	}
 	if (widget.type === "table" && data?.kind === "table") {
-		return <TableWidget data={data} height={size.height} u={size.u} />;
+		return <TableWidget data={data} height={height} u={u} />;
 	}
-	return <Note u={size.u}>This screen can't show this widget yet</Note>;
+	if (widget.type === "status" && data?.kind === "status") {
+		return <StatusWidget data={data} {...size} />;
+	}
+	if (widget.type === "calendar" && data?.kind === "events") {
+		return <CalendarWidget data={data} height={height} u={u} />;
+	}
+	if (widget.type === "image") {
+		if (!widget.url) return <Note u={u}>No image chosen</Note>;
+		const { url, fit, title } = widget;
+		return <ImageWidget url={url} fit={fit} title={title} {...size} />;
+	}
+	if (widget.type === "text") {
+		if (!widget.text.trim()) return <Note u={u}>No text yet</Note>;
+		const { text, attribution } = widget;
+		return <TextWidget text={text} attribution={attribution} {...size} />;
+	}
+	if (widget.type === "clock") return <ClockWidget widget={widget} {...size} />;
+	return <Note u={u}>This screen can't show this widget yet</Note>;
 }

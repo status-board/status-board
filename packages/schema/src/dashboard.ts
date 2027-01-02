@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { DataKind } from "./data.ts";
+import { theme } from "./theme.ts";
 
 /** Raise this only for changes that older screens can't display. */
 export const FORMAT_VERSION = 1;
@@ -13,12 +14,15 @@ const position = z.object({
 
 const base = {
 	id: z.string().min(1),
-	title: z.string().optional(),
+	title: z.string().max(120).optional(),
 	position,
 };
 
-/** Names the dataset to draw. The server keeps the connection and its secrets. */
-const datasetId = z.string().min(1);
+/**
+ * Names the dataset to draw. The server keeps the connection and its secrets.
+ * A draft can leave it out, see `publishProblems`.
+ */
+const datasetId = z.string().min(1).optional();
 
 const timeZone = z.string().refine(
 	(tz) => {
@@ -46,13 +50,18 @@ export const widget = z.discriminatedUnion("type", [
 	z.object({
 		...base,
 		type: z.literal("image"),
-		url: z.url({ protocol: /^https?$/ }),
+		url: z
+			.url({
+				protocol: /^https?$/,
+				message: "Enter an address that starts with http:// or https://",
+			})
+			.optional(),
 		fit: z.enum(["contain", "cover"]).default("contain"),
 	}),
 	z.object({
 		...base,
 		type: z.literal("text"),
-		text: z.string(),
+		text: z.string().max(2000),
 		attribution: z.string().optional(),
 	}),
 	z.object({
@@ -60,6 +69,8 @@ export const widget = z.discriminatedUnion("type", [
 		type: z.literal("clock"),
 		/** Without one, the clock uses the screen's own time zone. */
 		timeZone: timeZone.optional(),
+		hours: z.enum(["12", "24"]).default("24"),
+		showDate: z.boolean().default(true),
 	}),
 ]);
 
@@ -78,7 +89,10 @@ export const DATA_KIND: Record<WidgetType, DataKind | null> = {
 	clock: null,
 };
 
-type Position = z.infer<typeof position>;
+export const datasetOf = (widget: Widget): string | undefined =>
+	"datasetId" in widget ? widget.datasetId : undefined;
+
+export type Position = z.infer<typeof position>;
 
 export function overlaps(a: Position, b: Position): boolean {
 	return (
@@ -89,12 +103,15 @@ export function overlaps(a: Position, b: Position): boolean {
 export const dashboard = z
 	.object({
 		formatVersion: z.literal(FORMAT_VERSION),
-		name: z.string().trim().min(1),
+		name: z.string().trim().min(1, "Give the dashboard a name").max(80),
+		/** Whether the name is written across the top of the screen. */
+		showName: z.boolean().default(true),
+		theme: theme.prefault({}),
 		grid: z.object({
 			columns: z.int().min(1).max(24),
 			rows: z.int().min(1).max(24),
 		}),
-		widgets: z.array(widget),
+		widgets: z.array(widget).max(60),
 	})
 	.superRefine(({ grid, widgets }, ctx) => {
 		widgets.forEach((current, i) => {
@@ -126,3 +143,35 @@ export const dashboard = z
 	});
 
 export type Dashboard = z.infer<typeof dashboard>;
+
+/** What's still missing before a dashboard can go on a screen. */
+export function publishProblems({
+	widgets,
+}: Dashboard): { widgetId: string; message: string }[] {
+	return widgets.flatMap((w) => {
+		const message =
+			DATA_KIND[w.type] && !datasetOf(w)
+				? "Choose the data for this widget"
+				: w.type === "image" && !w.url
+					? "Add the address of the image"
+					: w.type === "text" && !w.text.trim()
+						? "Write some text"
+						: undefined;
+		return message ? [{ widgetId: w.id, message }] : [];
+	});
+}
+
+/** The first place a widget of this size fits, reading left to right. */
+export function freePosition(
+	{ grid, widgets }: Pick<Dashboard, "grid" | "widgets">,
+	w: number,
+	h: number,
+): Position | undefined {
+	for (let y = 0; y + h <= grid.rows; y++) {
+		for (let x = 0; x + w <= grid.columns; x++) {
+			const spot = { x, y, w, h };
+			if (!widgets.some((other) => overlaps(other.position, spot))) return spot;
+		}
+	}
+	return undefined;
+}

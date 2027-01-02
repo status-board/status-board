@@ -17,8 +17,19 @@ jobs:
     name: Lint, typecheck, test, build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-retries 20
     env:
       NEXT_TELEMETRY_DISABLED: 1
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
@@ -28,3 +39,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec biome ci .
       - run: pnpm exec turbo run typecheck test build
+      - run: pnpm --filter @status-board/app exec playwright install --with-deps --only-shell chromium
+      - run: pnpm exec turbo run test:e2e
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STATUS_BOARD_SECRET: only-for-this-check-0123456789abcdef
+      STATUS_BOARD_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Waits until the server is healthy, which needs a migrated database.
+      - run: docker compose up --build --detach --wait --wait-timeout 120
+      - run: curl --fail --silent --show-error http://localhost:3000/sign-in | grep "Set up Status Board"
+      - run: curl --fail --silent --show-error http://localhost:3000/screen | grep "<title>"
+      - if: failure()
+        run: docker compose logs

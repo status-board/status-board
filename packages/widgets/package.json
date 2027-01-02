@@ -6,6 +6,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./react-native": "./react-native.js",
 		"./sample": "./src/sample.ts",
 		"./web": "./web.ts"
 	},

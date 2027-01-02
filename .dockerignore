@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/test-results
+**/.env*
+.git
+apps/tv/android
+apps/tv/ios

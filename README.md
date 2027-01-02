@@ -1,33 +1,72 @@
 <img src="packages/brand/status-board-logo.svg" alt="Status Board" width="320">
 
-Status Board is a dashboard builder for the screens on your wall. It is being rebuilt from scratch and is not ready to
-use yet.
+Status Board is a dashboard builder for the screens on your wall. You put numbers, charts and lists on a grid in the
+browser, publish, and any screen with a web browser shows it and keeps it up to date.
 
-The plan is to build a dashboard in the browser, publish it, and show it in a browser, on Apple TV or on Android TV.
-You will be able to use our hosted version or run it yourself with Docker.
+It is being rebuilt from scratch. The web version works and you can run it yourself. Still to come are the apps for Apple
+TV and Android TV, and a hosted version.
+
+## Run it yourself
+
+You need [Docker](https://docs.docker.com/get-docker/). Put two settings in a file called `.env`, then start it:
+
+```bash
+git clone https://github.com/status-board/status-board.git && cd status-board
+echo "STATUS_BOARD_SECRET=$(openssl rand -base64 32)" >> .env
+echo "STATUS_BOARD_URL=http://192.168.1.20:3000" >> .env
+docker compose up --detach --build
+```
+
+Use the address that people and screens will open for `STATUS_BOARD_URL`, or signing in won't work. Open it, and the first
+account you make runs the server. To show a dashboard, open `/screen` on a TV and type the code it shows under Screens.
+
+| Setting                              | What it does                                                |
+| ------------------------------------ | ----------------------------------------------------------- |
+| `STATUS_BOARD_URL`                   | The address people and screens use                          |
+| `STATUS_BOARD_SECRET`                | Encrypts saved headers and tokens, so keep a copy of it     |
+| `STATUS_BOARD_PORT`                  | The port on your server, 3000 unless you change it          |
+| `STATUS_BOARD_ALLOW_PRIVATE_NETWORK` | `true` lets datasets read addresses inside your own network |
+| `STATUS_BOARD_OPEN_SIGN_UP`          | `true` lets anyone who can open the site make an account    |
+
+To update, run `git pull` and the last command again. The database updates itself. Everything is in the `db` volume, so
+back it up first:
+
+```bash
+docker compose exec db pg_dump -U postgres postgres > backup.sql
+```
+
+To put it on the internet, run it behind a reverse proxy that handles HTTPS and sets `X-Forwarded-For`, which limits how
+often one address can try.
 
 ## What is here
 
 | Path                                   | What it is                                                        |
 | -------------------------------------- | ----------------------------------------------------------------- |
 | [`apps/web`](apps/web)                 | The site at [status-board.io](https://status-board.io)            |
+| [`apps/app`](apps/app)                 | Where you build dashboards, and the API                           |
 | [`apps/player`](apps/player)           | Shows a dashboard in a browser, back to Chromium 85 for older TVs |
 | [`apps/tv`](apps/tv)                   | The app for Android TV and Apple TV                               |
 | [`packages/widgets`](packages/widgets) | The widgets, written once in React Native for every screen        |
+| [`packages/server`](packages/server)   | The database, fetching data and pairing screens                   |
 | [`packages/schema`](packages/schema)   | The dashboard format shared by the builder, server and screens    |
 | [`packages/brand`](packages/brand)     | Logo files                                                        |
 
-The player and the TV app only show sample data so far.
+The TV app only shows sample data so far.
 
 ## Setup
 
-[mise](https://mise.jdx.dev) installs Node, pnpm and lefthook.
+[mise](https://mise.jdx.dev) installs Node, pnpm and lefthook. The database runs in Docker, or use any Postgres 18 and put
+its address in `.env`.
 
 ```bash
 mise trust && mise install
 pnpm install
+cp .env.example .env
+docker compose -f compose.dev.yaml up --detach
 pnpm dev
 ```
+
+The app is then at http://localhost:3002 and the site at http://localhost:3000.
 
 | Command          | What it does                     |
 | ---------------- | -------------------------------- |
@@ -37,6 +76,27 @@ pnpm dev
 | `pnpm format`    | Fix formatting and lint rules    |
 | `pnpm typecheck` | Check types                      |
 | `pnpm test`      | Run the tests                    |
+| `pnpm test:e2e`  | Try the built app in a browser   |
+
+The tests need a Postgres server they can make databases on. They look for it at `127.0.0.1:5432`, or where
+`TEST_DATABASE_URL` says. With the development database, that is:
+
+```bash
+export TEST_DATABASE_URL=postgres://postgres:status-board@127.0.0.1:54320/postgres
+```
+
+`pnpm test:e2e` also needs a browser, which you install once with
+`pnpm --filter @status-board/app exec playwright install chromium`.
+
+### Changing the database
+
+Edit `packages/server/src/prisma/contract.prisma`, then run this in `packages/server`. The app applies new migrations when
+it starts.
+
+```bash
+pnpm db:emit
+pnpm db:plan --name what_changed
+```
 
 ### Building the Android TV app
 

@@ -3,7 +3,8 @@ import { View } from "react-native";
 import { formatNumber } from "./format.ts";
 import { Label } from "./Label.tsx";
 import { Note } from "./Note.tsx";
-import { color } from "./theme.ts";
+import { useLook } from "./theme.ts";
+import { visibleRows } from "./visibleRows.ts";
 
 type Props = {
 	data: Extract<WidgetData, { kind: "table" }>;
@@ -11,12 +12,8 @@ type Props = {
 	u: number;
 };
 
-/** How many rows fit, leaving room to say how many don't. */
-export function visibleRows(total: number, fit: number): number {
-	return total <= fit ? total : Math.max(0, fit - 1);
-}
-
 export function TableWidget({ data, height, u }: Props) {
+	const look = useLook();
 	const rowHeight = 60 * u;
 	const fit = Math.floor(height / rowHeight) - 1;
 	const shown = visibleRows(data.rows.length, fit);
@@ -53,7 +50,7 @@ export function TableWidget({ data, height, u }: Props) {
 				<View
 					// biome-ignore lint/suspicious/noArrayIndexKey: rows have no id, and reusing the view is cheaper.
 					key={r}
-					style={[row, { borderTopWidth: 2 * u, borderTopColor: color.grid }]}
+					style={[row, { borderTopWidth: 2 * u, borderTopColor: look.grid }]}
 				>
 					{values.map((value, c) => (
 						// biome-ignore lint/suspicious/noArrayIndexKey: a cell is its position.
@@ -69,7 +66,7 @@ export function TableWidget({ data, height, u }: Props) {
 			))}
 			{shown < data.rows.length && (
 				<View
-					style={[row, { borderTopWidth: 2 * u, borderTopColor: color.grid }]}
+					style={[row, { borderTopWidth: 2 * u, borderTopColor: look.grid }]}
 				>
 					<Label
 						muted

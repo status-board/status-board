@@ -4,11 +4,12 @@
 	"license": "MIT",
 	"scripts": {
 		"build": "turbo run build",
-		"dev": "turbo run dev",
+		"dev": "turbo run dev --filter=!@status-board/tv",
 		"format": "biome check --write .",
 		"lint": "biome check .",
 		"prepare": "lefthook install || true",
 		"test": "turbo run test",
+		"test:e2e": "turbo run test:e2e",
 		"typecheck": "turbo run typecheck"
 	},
 	"devDependencies": {

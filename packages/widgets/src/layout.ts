@@ -12,7 +12,8 @@ export function screenUnit(width: number, height: number): number {
 
 /** Older TVs cut off the edges of the picture, so nothing goes there. */
 const MARGIN = { x: 72, y: 48 };
-export const HEADER = 88;
+/** Room for the dashboard name. */
+const HEADER = 88;
 const GAP = 24;
 
 export function boardArea(width: number, height: number): Rect {
@@ -23,6 +24,17 @@ export function boardArea(width: number, height: number): Rect {
 		width: width - 2 * MARGIN.x * u,
 		height: height - 2 * MARGIN.y * u,
 	};
+}
+
+/** The part of the board that the grid fills. */
+export function gridArea(
+	width: number,
+	height: number,
+	{ showName }: Pick<Dashboard, "showName">,
+): Rect {
+	const area = boardArea(width, height);
+	const header = showName ? HEADER * screenUnit(width, height) : 0;
+	return { ...area, y: area.y + header, height: area.height - header };
 }
 
 export function widgetRect(

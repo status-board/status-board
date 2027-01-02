@@ -139,7 +139,27 @@ works for addresses in your own network: `10.x.x.x`, `172.16.x.x` to `172.31.x.x
 that end in `.local`, and IPv6 addresses that start with `fc`, `fd` or `fe80`. Anything else needs HTTPS. To pair again or
 change the server later, hold the middle button of the remote for 3 seconds.
 
+### Building the Apple TV app
+
+You need a Mac with an Apple chip, CocoaPods, and Xcode with its tvOS simulator.
+
+```bash
+cd apps/tv
+pnpm prebuild:apple-tv
+pnpm build:apple-tv
+node apple-tv.ts
+```
+
+The last command starts the app in a simulator and saves a picture of it as `apple-tv.png`. The app is unsigned, so it
+only runs in the simulator.
+
+Without a Mac, run the Apple TV workflow on GitHub and download the picture from it. It also runs by itself on pull
+requests that change the TV app or the widgets. To compare the picture with the browser, set `EXPO_PUBLIC_STEP=20` before
+building, as the workflow does, and open `/screen/?step=20` in a window of 1920 x 1080.
+
 How to release it in the app stores is in [docs/tv-stores.md](docs/tv-stores.md).
+
+### Keeping React on one version
 
 React Native only works with the exact React version it was built for, so the player, the TV app and the widgets stay on
 that version together. The site can move ahead of them.

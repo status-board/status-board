@@ -146,8 +146,10 @@ made-up data. To make new ones, install a build and open the page you want, then
 adb exec-out screencap -p > screenshot.png
 ```
 
-Apple needs at least one, of 1920 x 1080 or 3840 x 2160, and it has to come from the Apple TV app. There are none yet,
-because that needs a Mac. Unpack the `test` build for Apple TV there, start an Apple TV simulator, and run:
+Apple needs at least one, of 1920 x 1080 or 3840 x 2160, and it has to come from the Apple TV app. There are none in
+`images/store` yet. Without a Mac, run the Apple TV workflow on GitHub. It saves a picture of the sample dashboard.
+
+On a Mac, unpack the `test` build for Apple TV, start an Apple TV simulator, and run:
 
 ```bash
 xcrun simctl install booted StatusBoard.app

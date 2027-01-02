@@ -20,3 +20,7 @@ apps/tv/android/
 apps/tv/ios/
 .expo/
 expo-env.d.ts
+
+# Playwright
+test-results/
+playwright-report/

@@ -16,23 +16,31 @@ export const TOKEN = "token";
 
 type Fetched = Exclude<Source, { type: "fixed" | "push" }>;
 
+export async function fetchJson(
+	url: string,
+	secrets: Secrets,
+	http: Http,
+): Promise<unknown> {
+	const reply = await http(url, { headers: secrets });
+	expectSuccess(reply);
+	try {
+		return JSON.parse(reply.text);
+	} catch (cause) {
+		throw new UserError("The reply isn't JSON.", { cause });
+	}
+}
+
 async function read(
 	source: Fetched,
 	secrets: Secrets,
 	http: Http,
 ): Promise<WidgetData> {
 	switch (source.type) {
-		case "json": {
-			const reply = await http(source.url, { headers: secrets });
-			expectSuccess(reply);
-			let body: unknown;
-			try {
-				body = JSON.parse(reply.text);
-			} catch (cause) {
-				throw new UserError("The reply isn't JSON.", { cause });
-			}
-			return readJson(body, source.mapping);
-		}
+		case "json":
+			return readJson(
+				await fetchJson(source.url, secrets, http),
+				source.mapping,
+			);
 		case "calendar": {
 			const reply = await http(source.url, { headers: secrets });
 			expectSuccess(reply);

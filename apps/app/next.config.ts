@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 
 const securityHeaders = [
@@ -10,6 +11,7 @@ const config: NextConfig = {
 	agentRules: false,
 	poweredByHeader: false,
 	output: "standalone",
+	outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
 	transpilePackages: [
 		"@status-board/schema",
 		"@status-board/server",

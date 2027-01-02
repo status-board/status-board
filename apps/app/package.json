@@ -6,9 +6,10 @@
 	"type": "module",
 	"scripts": {
 		"dev": "next dev --port 3002",
-		"build": "next build",
-		"start": "next start --port 3002",
-		"test": "vitest run",
+		"build": "next build && node scripts/assemble.mjs",
+		"start": "PORT=3002 node .next/standalone/apps/app/server.js",
+		"test": "vitest run src",
+		"test:e2e": "playwright test",
 		"typecheck": "next typegen && tsc"
 	},
 	"dependencies": {
@@ -30,6 +31,8 @@
 		"zod": "4.6.7"
 	},
 	"devDependencies": {
+		"@playwright/test": "1.66.1",
+		"@status-board/player": "workspace:*",
 		"@tailwindcss/postcss": "4.3.5",
 		"@types/node": "26.6.12",
 		"@types/pg": "8.23.1",

@@ -11,7 +11,7 @@ import {
 } from "@status-board/schema";
 import { z } from "zod";
 import type { Http } from "./connectors/http.ts";
-import { fetchData } from "./connectors/index.ts";
+import { fetchData, fetchJson } from "./connectors/index.ts";
 import { hashToken, newToken, type Vault } from "./crypto.ts";
 import type { Dashboards } from "./dashboards.ts";
 import { UserError } from "./errors.ts";
@@ -217,6 +217,21 @@ export function createDatasets(
 			}
 			const row = id ? await find(orgId, id) : null;
 			return fetchData(source, secretsFor(row, source, input.secrets), http);
+		},
+
+		/** The whole reply of an address, for finding the right parts in it. */
+		async look(
+			orgId: string,
+			input: { url: string; secrets?: Secrets | undefined },
+			id?: string,
+		): Promise<unknown> {
+			const row = id ? await find(orgId, id) : null;
+			const source: Source = {
+				type: "json",
+				url: input.url,
+				mapping: { kind: "number", value: "" },
+			};
+			return fetchJson(input.url, secretsFor(row, source, input.secrets), http);
 		},
 
 		async create(orgId: string, input: DatasetInput): Promise<string> {

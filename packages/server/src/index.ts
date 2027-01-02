@@ -7,9 +7,9 @@ import { createDb } from "./prisma/db.ts";
 import { createScreens } from "./screens.ts";
 
 export { TOKEN } from "./connectors/index.ts";
-export { blankDashboard, ConflictError } from "./dashboards.ts";
+export { blankDashboard } from "./dashboards.ts";
 export { type DatasetInput, datasetInput } from "./datasets.ts";
-export { UserError } from "./errors.ts";
+export { isConflict, isUserError, UserError } from "./errors.ts";
 export { startWorker } from "./worker.ts";
 
 export type Settings = {

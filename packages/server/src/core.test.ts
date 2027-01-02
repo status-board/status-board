@@ -259,9 +259,10 @@ describe("datasets", () => {
 		const elsewhere = {
 			...json(),
 			url: site.replace("127.0.0.1", "localhost"),
-		} as Source;
+		} as Extract<Source, { type: "json" }>;
 		for (const attempt of [
 			core.datasets.tryOut(org, { source: elsewhere }, id),
+			core.datasets.look(org, { url: `${elsewhere.url}` }, id),
 			core.datasets.update(org, id, { name: "A", source: elsewhere }),
 		]) {
 			await expect(attempt).rejects.toThrow("enter the headers again");

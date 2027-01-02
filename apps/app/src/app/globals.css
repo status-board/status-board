@@ -1,1 +1,64 @@
 @import "tailwindcss";
+
+/* The same two files that screens use, under the names the widgets ask for. */
+@font-face {
+	font-family: "Exo_400Regular";
+	src: url("@expo-google-fonts/exo/400Regular/Exo_400Regular.ttf");
+	font-display: swap;
+}
+@font-face {
+	font-family: "Exo_600SemiBold";
+	src: url("@expo-google-fonts/exo/600SemiBold/Exo_600SemiBold.ttf");
+	font-display: swap;
+}
+@font-face {
+	font-family: "Exo";
+	font-weight: 400;
+	src: url("@expo-google-fonts/exo/400Regular/Exo_400Regular.ttf");
+	font-display: swap;
+}
+@font-face {
+	font-family: "Exo";
+	font-weight: 600;
+	src: url("@expo-google-fonts/exo/600SemiBold/Exo_600SemiBold.ttf");
+	font-display: swap;
+}
+
+@theme {
+	--font-sans: "Exo", system-ui, sans-serif;
+	/* The wall that the screens hang on. */
+	--color-wall: light-dark(#dfe5ea, #10161c);
+	--color-panel: light-dark(#f6f8f9, #19222b);
+	--color-field: light-dark(#ffffff, #10161c);
+	--color-line: light-dark(#c3cdd6, #35434f);
+	--color-ink: light-dark(#17202a, #edf1f4);
+	--color-muted: light-dark(#4f5d6a, #a5b2be);
+	--color-brand: light-dark(#005ca8, #6cb6f0);
+	--color-on-brand: light-dark(#ffffff, #0c1a26);
+	--color-alert: light-dark(#b3261e, #ff8f85);
+	--color-good: light-dark(#0a6b2c, #5fd188);
+	--color-bezel: #07090b;
+}
+
+@layer base {
+	:root {
+		color-scheme: light dark;
+		accent-color: var(--color-brand);
+	}
+	body {
+		@apply bg-wall font-sans text-ink antialiased;
+	}
+	:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 2px;
+	}
+	button:not(:disabled),
+	select,
+	label:has(input[type="radio"], input[type="checkbox"]) {
+		cursor: pointer;
+	}
+}
+
+@utility field {
+	@apply w-full rounded border border-line bg-field px-3 py-2 text-base text-ink placeholder:text-muted/70 aria-invalid:border-alert sm:text-[0.9375rem];
+}

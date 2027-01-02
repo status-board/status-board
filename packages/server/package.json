@@ -8,7 +8,7 @@
 	"scripts": {
 		"db:emit": "prisma contract emit",
 		"db:plan": "prisma migration plan",
-		"db:migrate": "prisma db migrate",
+		"db:migrate": "prisma db migrate --no-advance-ref",
 		"test": "vitest run",
 		"typecheck": "tsc"
 	},

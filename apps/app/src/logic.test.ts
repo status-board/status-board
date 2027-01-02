@@ -16,10 +16,37 @@ const board = dashboard.parse({
 });
 
 describe("editing", () => {
-	it("moves a widget, but not onto another one", () => {
+	const positions = (b: typeof board | null) =>
+		b?.widgets.map(({ position: { x, y, w, h } }) => [x, y, w, h]);
+
+	it("moves a widget", () => {
 		const moved = place(board, "a", { x: 1, y: 1, w: 2, h: 1 });
-		expect(moved.widgets[0]?.position).toMatchObject({ x: 1, y: 1 });
-		expect(place(board, "a", { x: 2, y: 0, w: 2, h: 1 })).toBe(board);
+		expect(positions(moved)).toEqual([
+			[1, 1, 2, 1],
+			[3, 0, 1, 2],
+		]);
+		expect(place(board, "a", { x: 0, y: 0, w: 2, h: 1 })).toBe(board);
+	});
+
+	it("moves what is in the way to the closest free spot", () => {
+		const moved = place(board, "a", { x: 2, y: 0, w: 2, h: 1 });
+		expect(positions(moved)).toEqual([
+			[2, 0, 2, 1],
+			[1, 0, 1, 2],
+		]);
+	});
+
+	it("makes what is in the way smaller if it has to", () => {
+		const wider = place(board, "b", { x: 1, y: 0, w: 3, h: 2 });
+		expect(positions(wider)).toEqual([
+			[0, 0, 1, 1],
+			[1, 0, 3, 2],
+		]);
+		expect(dashboard.safeParse(wider).success).toBe(true);
+	});
+
+	it("refuses when there is no room for the others", () => {
+		expect(place(board, "b", { x: 0, y: 0, w: 4, h: 2 })).toBeNull();
 	});
 
 	it("keeps widgets inside the grid", () => {

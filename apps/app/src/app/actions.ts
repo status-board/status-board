@@ -1,0 +1,212 @@
+"use server";
+
+import {
+	dashboard as dashboardFormat,
+	secrets as secretsFormat,
+	source as sourceFormat,
+	type WidgetData,
+} from "@status-board/schema";
+import {
+	blankDashboard,
+	datasetInput,
+	isConflict,
+	isUserError,
+} from "@status-board/server";
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { type Member, requireMember } from "@/lib/auth";
+import { auth } from "@/lib/auth/better-auth";
+import { core } from "@/lib/core";
+import { createExample } from "@/lib/example";
+
+export type Result<T> =
+	| { ok: true; value: T }
+	| {
+			ok: false;
+			message: string;
+			/** Messages for single fields, by path, such as `source.url`. */
+			fields?: Record<string, string>;
+			/** Someone else saved first. */
+			conflict?: boolean;
+	  };
+
+/**
+ * Anyone can call these functions with anything, so each one checks who is
+ * asking and what they sent.
+ */
+async function run<T>(
+	work: (member: Member) => Promise<T>,
+): Promise<Result<T>> {
+	const member = await requireMember();
+	try {
+		return { ok: true, value: await work(member) };
+	} catch (error) {
+		if (error instanceof z.ZodError) {
+			const fields: Record<string, string> = {};
+			for (const { path, message } of error.issues) {
+				fields[path.join(".")] ??= message;
+			}
+			return { ok: false, message: "Check the marked fields.", fields };
+		}
+		if (isUserError(error)) {
+			return {
+				ok: false,
+				message: error.message,
+				...(isConflict(error) && { conflict: true }),
+			};
+		}
+		throw error;
+	}
+}
+
+const id = z.string().min(1).max(64);
+const revision = z.int();
+
+export async function createDashboard(from: "blank" | "example") {
+	const { orgId } = await requireMember();
+	const created =
+		z.enum(["blank", "example"]).parse(from) === "example"
+			? await createExample(orgId)
+			: await core().dashboards.create(orgId, blankDashboard("New dashboard"));
+	redirect(`/dashboards/${created}`);
+}
+
+export async function saveDashboard(
+	dashboardId: string,
+	from: number,
+	draft: unknown,
+) {
+	return run(({ orgId }) =>
+		core().dashboards.save(
+			orgId,
+			id.parse(dashboardId),
+			revision.parse(from),
+			dashboardFormat.parse(draft),
+		),
+	);
+}
+
+export async function publishDashboard(dashboardId: string, from: number) {
+	return run(({ orgId, userId }) =>
+		core().dashboards.publish(
+			orgId,
+			id.parse(dashboardId),
+			revision.parse(from),
+			userId,
+		),
+	);
+}
+
+export async function deleteDashboard(dashboardId: string) {
+	const { orgId } = await requireMember();
+	await core().dashboards.remove(orgId, id.parse(dashboardId));
+	redirect("/");
+}
+
+/** Saves new data, or changes to it. Returns its id. */
+export async function saveDataset(datasetId: string | null, input: unknown) {
+	return run(async ({ orgId }) => {
+		const parsed = datasetInput.parse(input);
+		revalidatePath("/data");
+		if (datasetId === null) return core().datasets.create(orgId, parsed);
+		await core().datasets.update(orgId, id.parse(datasetId), parsed);
+		return datasetId;
+	});
+}
+
+const attempt = z.object({
+	source: sourceFormat,
+	secrets: secretsFormat.optional(),
+});
+
+export async function tryDataset(
+	datasetId: string | null,
+	input: unknown,
+): Promise<Result<WidgetData>> {
+	return run(({ orgId }) =>
+		core().datasets.tryOut(
+			orgId,
+			attempt.parse(input),
+			datasetId === null ? undefined : id.parse(datasetId),
+		),
+	);
+}
+
+const address = z.object({
+	url: z.url({
+		protocol: /^https?$/,
+		message: "Enter an address that starts with http:// or https://",
+	}),
+	secrets: secretsFormat.optional(),
+});
+
+/** Gets a whole JSON reply, so that people can point at the parts they need. */
+export async function lookAtReply(datasetId: string | null, input: unknown) {
+	return run(({ orgId }) =>
+		core().datasets.look(
+			orgId,
+			address.parse(input),
+			datasetId === null ? undefined : id.parse(datasetId),
+		),
+	);
+}
+
+export async function deleteDataset(datasetId: string) {
+	return run(async ({ orgId }) => {
+		await core().datasets.remove(orgId, id.parse(datasetId));
+		revalidatePath("/data");
+	});
+}
+
+export async function createPushToken(datasetId: string) {
+	return run(({ orgId }) =>
+		core().datasets.createPushToken(orgId, id.parse(datasetId)),
+	);
+}
+
+const screenInput = z.object({
+	name: z.string(),
+	dashboardId: id.nullable(),
+});
+
+export async function addScreen(input: unknown) {
+	return run(async ({ orgId }) => {
+		const screen = screenInput.extend({ code: z.string() }).parse(input);
+		await core().screens.add(orgId, screen);
+		revalidatePath("/screens");
+	});
+}
+
+/** Returns the token that goes in the link. */
+export async function addScreenLink(input: unknown) {
+	return run(async ({ orgId }) => {
+		const token = await core().screens.addLink(orgId, screenInput.parse(input));
+		revalidatePath("/screens");
+		return token;
+	});
+}
+
+export async function updateScreen(screenId: string, input: unknown) {
+	return run(async ({ orgId }) => {
+		await core().screens.update(
+			orgId,
+			id.parse(screenId),
+			screenInput.parse(input),
+		);
+		revalidatePath("/screens");
+	});
+}
+
+export async function deleteScreen(screenId: string) {
+	return run(async ({ orgId }) => {
+		await core().screens.remove(orgId, id.parse(screenId));
+		revalidatePath("/screens");
+	});
+}
+
+export async function signOut() {
+	await auth().api.signOut({ headers: await headers() });
+	redirect("/sign-in");
+}

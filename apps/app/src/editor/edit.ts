@@ -49,25 +49,87 @@ export function changeWidget(
 	};
 }
 
-/** Moves or resizes a widget. Returns the same board if something is in the way. */
+const middle = (p: Position) => [p.x + p.w / 2, p.y + p.h / 2] as const;
+
+/** The largest free spot for a widget that has to move, and of those the closest. */
+function nextBest(
+	from: Position,
+	taken: Position[],
+	grid: Dashboard["grid"],
+): Position | null {
+	const [fromX, fromY] = middle(from);
+	let best: { at: Position; area: number; distance: number } | null = null;
+	for (let w = Math.min(from.w, grid.columns); w > 0; w--) {
+		for (let h = Math.min(from.h, grid.rows); h > 0; h--) {
+			const area = w * h;
+			if (best && area < best.area) break;
+			for (let x = 0; x <= grid.columns - w; x++) {
+				for (let y = 0; y <= grid.rows - h; y++) {
+					const at = { x, y, w, h };
+					if (taken.some((t) => overlaps(t, at))) continue;
+					const [atX, atY] = middle(at);
+					const distance = Math.hypot(atX - fromX, atY - fromY);
+					if (
+						!best ||
+						area > best.area ||
+						(area === best.area && distance < best.distance)
+					) {
+						best = { at, area, distance };
+					}
+				}
+			}
+		}
+	}
+	return best?.at ?? null;
+}
+
+/**
+ * Moves or resizes a widget. Widgets in the way go somewhere else, smaller if
+ * they have to. Null if there's no room for them at all.
+ */
 export function place(
 	board: Dashboard,
 	id: string,
 	wanted: Position,
-): Dashboard {
+): Dashboard | null {
 	const current = board.widgets.find((w) => w.id === id);
-	if (!current) return board;
+	if (!current) return null;
 	const position = fitInGrid(wanted, board.grid);
 	const { x, y, w, h } = current.position;
-	const same =
+	if (
 		position.x === x &&
 		position.y === y &&
 		position.w === w &&
-		position.h === h;
-	const blocked = board.widgets.some(
-		(w) => w.id !== id && overlaps(w.position, position),
-	);
-	return same || blocked ? board : changeWidget(board, id, { position });
+		position.h === h
+	) {
+		return board;
+	}
+	const inTheWay = (widget: Widget) =>
+		widget.id !== id && overlaps(widget.position, position);
+	const places = new Map([[id, position]]);
+	const taken = [
+		position,
+		...board.widgets
+			.filter((widget) => widget.id !== id && !inTheWay(widget))
+			.map((widget) => widget.position),
+	];
+	const area = (p: Position) => p.w * p.h;
+	const moving = board.widgets
+		.filter(inTheWay)
+		.sort((a, b) => area(b.position) - area(a.position));
+	for (const widget of moving) {
+		const spot = nextBest(widget.position, taken, board.grid);
+		if (!spot) return null;
+		places.set(widget.id, spot);
+		taken.push(spot);
+	}
+	return {
+		...board,
+		widgets: board.widgets.map((widget) => ({
+			...widget,
+			position: places.get(widget.id) ?? widget.position,
+		})),
+	};
 }
 
 /** Adds a widget where it fits, smaller if it has to be. Null if there's no room. */
@@ -77,18 +139,20 @@ export function addWidget(
 	id: string = crypto.randomUUID(),
 ): Dashboard | null {
 	const [width, height] = SIZE[type];
-	for (let h = Math.min(height, board.grid.rows); h >= 1; h--) {
-		for (let w = Math.min(width, board.grid.columns); w >= 1; w--) {
-			const position = freePosition(board, w, h);
-			if (!position) continue;
-			const widget = widgetFormat.parse({
-				id,
-				type,
-				position,
-				...(type === "text" && { text: "" }),
-			});
-			return { ...board, widgets: [...board.widgets, widget] };
-		}
+	const sizes = Array.from({ length: width * height }, (_, i) => ({
+		w: (i % width) + 1,
+		h: Math.floor(i / width) + 1,
+	})).sort((a, b) => b.w * b.h - a.w * a.h || b.w - a.w);
+	for (const { w, h } of sizes) {
+		const position = freePosition(board, w, h);
+		if (!position) continue;
+		const widget = widgetFormat.parse({
+			id,
+			type,
+			position,
+			...(type === "text" && { text: "" }),
+		});
+		return { ...board, widgets: [...board.widgets, widget] };
 	}
 	return null;
 }

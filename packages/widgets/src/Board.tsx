@@ -75,6 +75,24 @@ export function Board({ dashboard, data, stale, width, height }: Props) {
 	);
 }
 
+type PreviewProps = {
+	widget: Widget;
+	data: WidgetData | undefined;
+	width: number;
+	height: number;
+	/** The size of one 1920 x 1080 pixel. */
+	u: number;
+};
+
+/** Draws one widget by itself, for trying out its data. */
+export function WidgetPreview(props: PreviewProps) {
+	return (
+		<View style={{ width: props.width, height: props.height }}>
+			<WidgetCard {...props} x={0} y={0} staleSince={undefined} />
+		</View>
+	);
+}
+
 type CardProps = {
 	widget: Widget;
 	data: WidgetData | undefined;

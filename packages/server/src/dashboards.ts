@@ -5,18 +5,11 @@ import {
 	FORMAT_VERSION,
 	publishProblems,
 } from "@status-board/schema";
-import { UserError } from "./errors.ts";
+import { ConflictError, UserError } from "./errors.ts";
 import type { Db } from "./prisma/db.ts";
 
 /** Adds the defaults of settings that are newer than the saved copy. */
 const read = (saved: unknown): Dashboard => dashboardFormat.parse(saved);
-
-export class ConflictError extends UserError {
-	override name = "ConflictError";
-	constructor() {
-		super("Someone else changed this dashboard. Reload to see their version.");
-	}
-}
 
 export const blankDashboard = (name: string): Dashboard =>
 	dashboardFormat.parse({

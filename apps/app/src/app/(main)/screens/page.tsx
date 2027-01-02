@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import { requireMember } from "@/lib/auth";
+import { core } from "@/lib/core";
+import { settings } from "@/lib/settings";
+import { Screens } from "./Screens";
+
+export const metadata: Metadata = { title: "Screens" };
+
+export default async function Page() {
+	const { orgId } = await requireMember();
+	const [screens, dashboards] = await Promise.all([
+		core().screens.list(orgId),
+		core().dashboards.list(orgId),
+	]);
+	return (
+		<Screens
+			screens={screens}
+			dashboards={dashboards.map(({ id, name }) => ({ id, name }))}
+			address={`${settings().url}/screen`}
+		/>
+	);
+}

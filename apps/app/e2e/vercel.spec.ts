@@ -67,7 +67,9 @@ test("data is refreshed when a screen asks, and not by the server itself", async
 		expect(response.status()).toBe(200);
 		return response.json();
 	};
-	expect(await ask()).toMatchObject({ state: "showing", data: {} });
+	const first = await ask();
+	expect(first.state).toBe("showing");
+	expect(first.data).toEqual({});
 	await expect
 		.poll(async () => (await ask()).data[datasetId])
 		.toMatchObject({ kind: "number", value: 37 });

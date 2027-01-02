@@ -21,6 +21,8 @@ url.pathname = `/${name}`;
 const env: NodeJS.ProcessEnv = {
 	...process.env,
 	DATABASE_URL: url.href,
+	// Migrations prefer this one, which could be a real database.
+	DATABASE_URL_UNPOOLED: url.href,
 	STATUS_BOARD_SECRET: "only-for-the-end-to-end-tests-0123456789",
 	// The tests serve data from this computer.
 	STATUS_BOARD_ALLOW_PRIVATE_NETWORK: "true",

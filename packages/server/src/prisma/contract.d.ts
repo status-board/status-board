@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'219befbf2e249352a3db0b3be309733e2431474b43f293181f51bb4949eef9ec'>;
+  StorageHashBase<'cceda91f790bed26224508d7e2a9d3b3e32b9f9c51c37492e8ab6cb5cba80117'>;
 export type ExecutionHash =
   ExecutionHashBase<'ede122917dee6628adfaaceba930e9a48e67f3e7aa9e862f8eb2ca60096de96e'>;
 export type ProfileHash =
@@ -370,6 +370,11 @@ export namespace Models {
     tokenHash: FieldOutputTypes['public']['Pairing']['tokenHash'];
     readonly [RelationKeys]?: never;
   };
+  export type public_PushLimit = {
+    orgId: FieldOutputTypes['public']['PushLimit']['orgId'];
+    usedUntil: FieldOutputTypes['public']['PushLimit']['usedUntil'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_Screen = {
     createdAt: FieldOutputTypes['public']['Screen']['createdAt'];
     dashboardId: FieldOutputTypes['public']['Screen']['dashboardId'];
@@ -389,6 +394,7 @@ export declare const models: {
     DashboardVersion: Models.public_DashboardVersion;
     Dataset: Models.public_Dataset;
     Pairing: Models.public_Pairing;
+    PushLimit: Models.public_PushLimit;
     Screen: Models.public_Screen;
   };
 };
@@ -709,6 +715,27 @@ type ContractBase = Omit<
               ];
               foreignKeys: readonly [];
             };
+            readonly PushLimit: {
+              columns: {
+                readonly orgId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly usedUntil: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['orgId'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly Screen: {
               columns: {
                 readonly createdAt: {
@@ -806,6 +833,7 @@ type ContractBase = Omit<
     };
     readonly Dataset: { readonly namespace: 'public' & NamespaceId; readonly model: 'Dataset' };
     readonly Pairing: { readonly namespace: 'public' & NamespaceId; readonly model: 'Pairing' };
+    readonly PushLimit: { readonly namespace: 'public' & NamespaceId; readonly model: 'PushLimit' };
     readonly Screen: { readonly namespace: 'public' & NamespaceId; readonly model: 'Screen' };
   };
   readonly domain: {
@@ -1072,6 +1100,31 @@ type ContractBase = Omit<
                 readonly code: { readonly column: 'code' };
                 readonly expiresAt: { readonly column: 'expiresAt' };
                 readonly tokenHash: { readonly column: 'tokenHash' };
+              };
+            };
+          };
+          readonly PushLimit: {
+            readonly fields: {
+              readonly orgId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly usedUntil: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'PushLimit';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly orgId: { readonly column: 'orgId' };
+                readonly usedUntil: { readonly column: 'usedUntil' };
               };
             };
           };

@@ -3,6 +3,7 @@ import { hashToken, newCode, newToken } from "./crypto.ts";
 import type { Dashboards } from "./dashboards.ts";
 import type { Datasets } from "./datasets.ts";
 import { UserError } from "./errors.ts";
+import type { Limiter } from "./limits.ts";
 import type { Db } from "./prisma/db.ts";
 
 const CODE_LIFETIME = 15 * 60_000;
@@ -18,6 +19,7 @@ export function createScreens(
 	db: Db,
 	dashboards: Dashboards,
 	datasets: Datasets,
+	limiter: Limiter,
 ) {
 	const model = db.orm.public.Screen;
 	const pairings = db.orm.public.Pairing;
@@ -88,7 +90,7 @@ export function createScreens(
 			const name = cleanName(input.name);
 			await mustOwn(orgId, input.dashboardId);
 			const code = input.code.toUpperCase().replace(/[^A-Z0-9]/g, "");
-			return db.transaction(async (tx) => {
+			return limiter.addOne(orgId, "screens", async (tx) => {
 				const pairing = await tx.orm.public.Pairing.where({ code })
 					.forUpdate()
 					.first();
@@ -116,12 +118,14 @@ export function createScreens(
 			const name = cleanName(input.name);
 			await mustOwn(orgId, input.dashboardId);
 			const token = newToken();
-			await model.create({
-				orgId,
-				name,
-				dashboardId: input.dashboardId,
-				tokenHash: hashToken(token),
-			});
+			await limiter.addOne(orgId, "screens", (tx) =>
+				tx.orm.public.Screen.create({
+					orgId,
+					name,
+					dashboardId: input.dashboardId,
+					tokenHash: hashToken(token),
+				}),
+			);
 			return token;
 		},
 

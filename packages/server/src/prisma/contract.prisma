@@ -81,3 +81,10 @@ model Pairing {
   @@index([expiresAt])
   @@index([address])
 }
+
+/// How much a team has pushed lately, where there are limits.
+model PushLimit {
+  orgId     String   @id
+  /// Every push moves this a bit ahead. A team that is too far ahead has to wait.
+  usedUntil DateTime
+}

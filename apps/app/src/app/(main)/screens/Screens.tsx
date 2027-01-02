@@ -1,5 +1,6 @@
 "use client";
 
+import type { Usage } from "@status-board/server";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import {
@@ -8,7 +9,7 @@ import {
 	deleteScreen,
 	updateScreen,
 } from "@/app/actions";
-import { Button, Field, Problem } from "@/components/ui";
+import { Button, Field, Problem, Used } from "@/components/ui";
 
 type Choice = { id: string; name: string };
 type Screen = {
@@ -22,6 +23,7 @@ type Screen = {
 type Props = {
 	screens: Screen[];
 	dashboards: Choice[];
+	usage: Usage | null;
 	address: string;
 	/** The code to fill in. Empty for someone who came to type one. */
 	code: string | undefined;
@@ -29,7 +31,7 @@ type Props = {
 
 const EVERY = 10_000;
 
-export function Screens({ screens, dashboards, address, code }: Props) {
+export function Screens({ screens, dashboards, usage, address, code }: Props) {
 	const router = useRouter();
 	const [problem, setProblem] = useState("");
 
@@ -52,7 +54,12 @@ export function Screens({ screens, dashboards, address, code }: Props) {
 	}
 
 	const form = (
-		<AddScreen dashboards={dashboards} address={address} given={code ?? ""} />
+		<AddScreen
+			dashboards={dashboards}
+			address={address}
+			full={usage?.full ?? null}
+			given={code ?? ""}
+		/>
 	);
 
 	return (
@@ -60,7 +67,10 @@ export function Screens({ screens, dashboards, address, code }: Props) {
 			{/* Whoever came to add a screen shouldn't have to look for the form. */}
 			{code !== undefined && form}
 			<section>
-				<h1 className="font-semibold text-3xl">Screens</h1>
+				<div className="flex flex-wrap items-baseline gap-x-4">
+					<h1 className="font-semibold text-3xl">Screens</h1>
+					<Used of={usage} />
+				</div>
 				{screens.length === 0 ? (
 					<p className="mt-4 max-w-md text-muted leading-relaxed">
 						No screens yet. Any TV or computer with a web browser can be one.
@@ -135,10 +145,13 @@ export function Screens({ screens, dashboards, address, code }: Props) {
 function AddScreen({
 	dashboards,
 	address,
+	full,
 	given,
 }: {
 	dashboards: Choice[];
 	address: string;
+	/** Why there can't be more screens, if so. */
+	full: string | null;
 	given: string;
 }) {
 	const [how, setHow] = useState<"code" | "link">("code");
@@ -178,7 +191,12 @@ function AddScreen({
 	return (
 		<section className="lg:order-last lg:pt-2">
 			<h2 className="font-semibold text-xl">Add a screen</h2>
-			<form onSubmit={submit} className="mt-4 flex flex-col gap-5">
+			{full && <p className="mt-4 leading-relaxed">{full}</p>}
+			<form
+				onSubmit={submit}
+				hidden={full !== null}
+				className="mt-4 flex flex-col gap-5"
+			>
 				<fieldset className="flex flex-col gap-1">
 					<legend className="sr-only">How to add it</legend>
 					{(

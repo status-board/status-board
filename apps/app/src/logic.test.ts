@@ -177,8 +177,10 @@ describe("client address", () => {
 		["unknown", null],
 		["", null],
 	])("reads %j as %j", (header, expected) => {
+		vi.stubEnv("FLY_APP_NAME", "");
 		const headers = new Headers({ "x-forwarded-for": header });
 		expect(clientAddress(headers)).toBe(expected);
+		vi.unstubAllEnvs();
 	});
 
 	it("has a header of its own on Fly.io", () => {

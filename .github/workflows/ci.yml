@@ -125,11 +125,12 @@ jobs:
         run: |
           docker compose down --volumes
           docker compose up --detach --wait db
+          docker compose exec -T db dropdb -U postgres --if-exists restored
+          docker compose exec -T db createdb -U postgres --template template0 restored
+          docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 restored < "$RUNNER_TEMP/backup.sql"
           docker compose stop app
-          docker compose exec -T db psql -U postgres template1 \
-            -c "ALTER DATABASE postgres RENAME TO replaced" \
-            -c "CREATE DATABASE postgres TEMPLATE template0"
-          docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 postgres < "$RUNNER_TEMP/backup.sql"
+          docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 template1 \
+            -c "ALTER DATABASE postgres RENAME TO replaced; ALTER DATABASE restored RENAME TO postgres"
           docker compose up --detach --wait --wait-timeout 120
       - run: pnpm --filter @status-board/app test:upgrade kept
       - run: pnpm --filter @status-board/app test:upgrade edit
@@ -139,11 +140,12 @@ jobs:
       - name: Go back to the older version
         working-directory: ${{ env.OLD }}
         run: |
+          docker compose exec -T db dropdb -U postgres --if-exists restored
+          docker compose exec -T db createdb -U postgres --template template0 restored
+          docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 restored < "$RUNNER_TEMP/backup.sql"
           docker compose stop app
-          docker compose exec -T db psql -U postgres template1 \
-            -c "ALTER DATABASE postgres RENAME TO replaced" \
-            -c "CREATE DATABASE postgres TEMPLATE template0"
-          docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 postgres < "$RUNNER_TEMP/backup.sql"
+          docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 template1 \
+            -c "ALTER DATABASE postgres RENAME TO replaced; ALTER DATABASE restored RENAME TO postgres"
           docker compose up --build --detach --wait --wait-timeout 120
       - run: pnpm --filter @status-board/app test:upgrade kept
 

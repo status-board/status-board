@@ -75,23 +75,29 @@ docker compose pull && docker compose up --detach  # without it
 If it doesn't start, `docker compose logs app` says why. An older version may not work with a database that a newer one
 has updated, so to go back you need both the old version and the backup you made with it:
 
-1. Choose the old version. From the source, that is `git checkout` with its commit. Without it, set `STATUS_BOARD_VERSION`
-   in `.env`, for example to `3.0.0`.
-2. Restore the backup, as below.
+1. Put back the `.env` you kept with the backup.
+2. Choose the old version. From the source, that is `git checkout` with its commit. Run `git checkout main` before you
+   update again. Without the source, set `STATUS_BOARD_VERSION` in `.env`, for example to `3.0.0`.
+3. Restore the backup with the commands below.
 
 ### Restore
 
-This puts a backup on a new server, or back on the one it came from. Use the `.env` you kept with it.
+This puts a backup on a new server, or back on the one it came from. On a new server, first put back the `.env` you kept
+with it.
 
 ```bash
-docker compose up --detach --wait db
-docker compose stop app
-docker compose exec -T db psql -U postgres template1 \
-  -c "ALTER DATABASE postgres RENAME TO replaced" \
-  -c "CREATE DATABASE postgres TEMPLATE template0"
-docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 postgres < backup.sql
+docker compose up --detach --wait db &&
+docker compose exec -T db dropdb -U postgres --if-exists restored &&
+docker compose exec -T db createdb -U postgres --template template0 restored &&
+docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 restored < backup.sql &&
+docker compose stop app &&
+docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 template1 \
+  -c "ALTER DATABASE postgres RENAME TO replaced; ALTER DATABASE restored RENAME TO postgres" &&
 docker compose up --detach                         # add --build if you run it from the source
 ```
+
+It stops at the first error. Until the backup has loaded completely, nothing that was there changes, and you can run it
+all again.
 
 What was there before is now in a database called `replaced`. Once everything works, remove it. You can't restore again
 before that.

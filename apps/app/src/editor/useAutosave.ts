@@ -47,6 +47,11 @@ export function useAutosave(id: string, revision: number, board: Dashboard) {
 		return (await sending.current) ? saved.current.revision : null;
 	}, [send]);
 
+	/** Takes over a draft that the server saved by itself. */
+	const adopt = useCallback((board: Dashboard, revision: number) => {
+		saved.current = { board, revision };
+	}, []);
+
 	const conflict = status.state === "conflict";
 	useEffect(() => {
 		if (board === saved.current.board || conflict) return;
@@ -66,5 +71,5 @@ export function useAutosave(id: string, revision: number, board: Dashboard) {
 		};
 	}, [flush]);
 
-	return { status, flush };
+	return { status, flush, adopt };
 }

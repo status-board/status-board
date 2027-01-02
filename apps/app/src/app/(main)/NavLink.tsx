@@ -11,7 +11,8 @@ export function NavLink({
 	children: string;
 }) {
 	const path = usePathname();
-	const here = href === "/" ? path === "/" : path.startsWith(href);
+	const page = href.split("#")[0] ?? "";
+	const here = page === "/" ? path === "/" : path.startsWith(page);
 	return (
 		<Link
 			href={href}

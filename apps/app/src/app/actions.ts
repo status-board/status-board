@@ -14,7 +14,7 @@ import {
 } from "@status-board/server";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { type Member, requireMember } from "@/lib/auth";
 import { auth } from "@/lib/auth/better-auth";
@@ -26,6 +26,7 @@ import {
 } from "@/lib/auth/people";
 import { core } from "@/lib/core";
 import { createExample } from "@/lib/example";
+import { settings } from "@/lib/settings";
 
 export type Result<T> =
 	| { ok: true; value: T }
@@ -212,6 +213,12 @@ export async function deleteScreen(screenId: string) {
 	});
 }
 
+/** For our own accounts only. With Clerk, people are managed in its own pages. */
+async function runForPeople<T>(work: (member: Member) => Promise<T>) {
+	if (settings().hosted) notFound();
+	return run(work);
+}
+
 const invitationInput = z.object({
 	email: z.email("Enter an email address."),
 	admin: z.boolean(),
@@ -219,7 +226,7 @@ const invitationInput = z.object({
 
 /** Returns the link to send to them. */
 export async function invitePerson(input: unknown) {
-	return run(async (member) => {
+	return runForPeople(async (member) => {
 		const link = await invite(member, invitationInput.parse(input));
 		revalidatePath("/people");
 		return link;
@@ -227,7 +234,7 @@ export async function invitePerson(input: unknown) {
 }
 
 export async function cancelInvite(invitationId: string) {
-	return run(async () => {
+	return runForPeople(async () => {
 		await cancelInvitation(id.parse(invitationId));
 		revalidatePath("/people");
 	});
@@ -235,11 +242,11 @@ export async function cancelInvite(invitationId: string) {
 
 /** Returns the link to send to them. */
 export async function makeResetLink(userId: string) {
-	return run((member) => resetPassword(member, id.parse(userId)));
+	return runForPeople((member) => resetPassword(member, id.parse(userId)));
 }
 
 export async function deletePerson(userId: string) {
-	return run(async (member) => {
+	return runForPeople(async (member) => {
 		await removePerson(member, id.parse(userId));
 		revalidatePath("/people");
 	});

@@ -12,7 +12,7 @@ const migrationsDir = join(process.cwd(), "../../packages/server/migrations");
 
 async function prepare() {
 	await migrate({ databaseUrl: settings().databaseUrl, migrationsDir });
-	await migrateAuth();
+	if (!settings().hosted) await migrateAuth();
 	await shared.stopWorker?.();
 	shared.stopWorker = startWorker(core().datasets);
 }

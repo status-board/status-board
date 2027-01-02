@@ -95,6 +95,14 @@ export TEST_DATABASE_URL=postgres://postgres:status-board@127.0.0.1:54320/postgr
 `pnpm test:e2e` also needs a browser, which you install once with
 `pnpm --filter @status-board/app exec playwright install chromium`.
 
+### The hosted version
+
+The hosted version is the same app, with [Clerk](https://clerk.com) for accounts and teams. It uses Clerk when both of its
+keys are set when it starts, see `.env.example`. Don't switch a server that people already use: Clerk doesn't know their
+accounts, so they'd lose sight of their dashboards.
+
+With the keys of a development application set, `pnpm test:e2e` also tries signing in with Clerk. CI doesn't have any.
+
 ### Changing the database
 
 Edit `packages/server/src/prisma/contract.prisma`, then run this in `packages/server`. The app applies new migrations when

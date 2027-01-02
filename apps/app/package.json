@@ -13,6 +13,7 @@
 		"typecheck": "next typegen && tsc"
 	},
 	"dependencies": {
+		"@clerk/nextjs": "7.15.3",
 		"@expo-google-fonts/exo": "0.4.2",
 		"@status-board/brand": "workspace:*",
 		"@status-board/schema": "workspace:*",

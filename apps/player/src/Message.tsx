@@ -1,13 +1,19 @@
-import { font, look } from "@status-board/widgets";
+import { font, look, QrCode } from "@status-board/widgets";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
 const night = look({ preset: "night", colors: {}, corners: "soft" });
 
-type Props = { width: number; height: number; children: ReactNode };
+type Props = {
+	width: number;
+	height: number;
+	children: ReactNode;
+	/** A picture on the right. */
+	beside?: ReactNode;
+};
 
 /** A full screen with words on it, for when there is no dashboard to draw. */
-export function Message({ width, height, children }: Props) {
+export function Message({ width, height, children, beside }: Props) {
 	const u = Math.min(width / 1920, height / 1080);
 	return (
 		<View
@@ -15,7 +21,9 @@ export function Message({ width, height, children }: Props) {
 				width,
 				height,
 				padding: 120 * u,
-				justifyContent: "center",
+				flexDirection: "row",
+				alignItems: "center",
+				justifyContent: "space-between",
 				backgroundColor: night.page,
 			}}
 		>
@@ -26,10 +34,12 @@ export function Message({ width, height, children }: Props) {
 					lineHeight: 74 * u,
 					color: night.text,
 					maxWidth: 1400 * u,
+					flexShrink: 1,
 				}}
 			>
 				{children}
 			</Text>
+			{beside}
 		</View>
 	);
 }
@@ -38,16 +48,32 @@ export function Code({
 	width,
 	height,
 	code,
-}: Omit<Props, "children"> & { code: string }) {
+	server,
+}: Omit<Props, "children" | "beside"> & { code: string; server: string }) {
 	const u = Math.min(width / 1920, height / 1080);
+	const address = `${server}/pair`;
 	return (
-		<Message width={width} height={height}>
-			To add this screen, open Screens in Status Board and type{"\n"}
+		<Message
+			width={width}
+			height={height}
+			beside={
+				<QrCode
+					text={`${address}?code=${code}`}
+					label={`QR code for ${address}`}
+					size={560 * u}
+				/>
+			}
+		>
+			To add this screen, scan the QR code, or open{"\n"}
+			<Text style={{ fontFamily: font.semibold }}>
+				{address.replace(/^https?:\/\//, "")}
+			</Text>
+			{"\n"}on your phone or computer and enter{"\n"}
 			<Text
 				style={{
 					fontFamily: font.semibold,
-					fontSize: 260 * u,
-					lineHeight: 340 * u,
+					fontSize: 220 * u,
+					lineHeight: 300 * u,
 					letterSpacing: 20 * u,
 				}}
 			>

@@ -5,6 +5,7 @@ import { pathFor } from "./data/paths";
 import { addWidget, fitInGrid, place, smallestGrid } from "./editor/edit";
 import { begin, change, redo, undo } from "./editor/history";
 import { clientAddress } from "./lib/address";
+import { codeIn } from "./lib/pairing";
 
 const board = dashboard.parse({
 	formatVersion: 1,
@@ -183,5 +184,27 @@ describe("client address", () => {
 
 	it("is unknown without the header", () => {
 		expect(clientAddress(new Headers())).toBeNull();
+	});
+});
+
+describe("the code in an address", () => {
+	it("is read the way people write it", () => {
+		for (const code of ["K7M4QX", "k7m4qx", "K7M-4QX", " k7m 4qx"]) {
+			expect(codeIn({ code })).toBe("K7M4QX");
+		}
+	});
+
+	it("is dropped when it can't be one", () => {
+		for (const code of [
+			undefined,
+			"",
+			"K7M4Q",
+			"K7M4QXY",
+			"//evil.example",
+			"K7M4QX&next=https://evil.example",
+			["K7M4QX", "K7M4QX"],
+		]) {
+			expect(codeIn({ code })).toBe("");
+		}
 	});
 });

@@ -5,6 +5,7 @@ const files = [
 	{ name: "whole-path", port: 3102 },
 	{ name: "people", port: 3103 },
 	{ name: "vercel", port: 3105 },
+	{ name: "pair", port: 3107 },
 	// Needs the keys of a Clerk development application, so CI leaves it out.
 	...(process.env.CLERK_SECRET_KEY ? [{ name: "hosted", port: 3104 }] : []),
 ].map((file) => ({

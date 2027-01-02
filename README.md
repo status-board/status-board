@@ -18,7 +18,8 @@ docker compose up --detach --build
 ```
 
 Use the address that people and screens will open for `STATUS_BOARD_URL`, or signing in won't work. Open it, and the first
-account you make runs the server. To show a dashboard, open `/screen` on a TV and type the code it shows under Screens.
+account you make runs the server. To show a dashboard, open `/screen` on a TV and scan the QR code with your phone, or open
+`/pair` and type the code.
 
 | Setting                              | What it does                                                |
 | ------------------------------------ | ----------------------------------------------------------- |

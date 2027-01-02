@@ -16,7 +16,7 @@ async function clerk(path: string, method = "GET") {
 }
 
 test.afterAll(async () => {
-	for (const name of ["ada", "eve"]) {
+	for (const name of ["ada", "eve", "pam"]) {
 		const query = new URLSearchParams({ email_address: emailOf(name) });
 		for (const { id } of await clerk(`/users?${query}`)) {
 			const { data } = await clerk(`/users/${id}/organization_memberships`);
@@ -28,11 +28,14 @@ test.afterAll(async () => {
 	}
 });
 
-async function signUp(browser: Browser, name: string): Promise<Page> {
+async function signUp(
+	browser: Browser,
+	name: string,
+	from = "/",
+): Promise<Page> {
 	const context = await browser.newContext();
 	const page = await context.newPage();
-	await page.goto("/");
-	await expect(page).toHaveURL(/\/sign-in/);
+	await page.goto(from);
 	await page.getByLabel("Email address").fill(emailOf(name));
 	await page.getByRole("button", { name: "Continue", exact: true }).click();
 	await page
@@ -40,9 +43,9 @@ async function signUp(browser: Browser, name: string): Promise<Page> {
 		.fill(`${name} ${run} pass`);
 	await page.getByRole("button", { name: "Continue", exact: true }).click();
 	await page.getByLabel(/verification code/i).pressSequentially(CODE);
-	await expect(
-		page.getByRole("heading", { name: "Make your first dashboard" }),
-	).toBeVisible({ timeout: 20_000 });
+	await page.getByRole("link", { name: "Dashboards" }).waitFor({
+		timeout: 20_000,
+	});
 	return page;
 }
 
@@ -56,6 +59,7 @@ test("people sign in with Clerk, and teams stay apart", async ({
 		signUp(browser, "eve"),
 	]);
 
+	await expect(ada).toHaveURL("/");
 	await ada.getByRole("button", { name: "Start with the example" }).click();
 	await expect(ada).toHaveURL(/\/dashboards\//);
 	const theirs = await eve.goto(ada.url());
@@ -84,4 +88,15 @@ test("people sign in with Clerk, and teams stay apart", async ({
 	await expect(ada).toHaveURL(/\/sign-in/);
 	await ada.goto("/data");
 	await expect(ada).toHaveURL(/\/sign-in/);
+});
+
+test("the code of a screen is still there after signing up", async ({
+	browser,
+}) => {
+	test.setTimeout(60_000);
+	const page = await signUp(browser, "pam", "/pair?code=K7M4QX");
+	await expect(page).toHaveURL(/\/screens\?code=K7M4QX$/);
+	await expect(page.getByRole("textbox", { name: "Code" })).toHaveValue(
+		"K7M 4QX",
+	);
 });

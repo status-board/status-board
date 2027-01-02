@@ -36,7 +36,9 @@ function Screen() {
 			</Message>
 		);
 	}
-	if (screen.state === "pairing") return <Code {...size} code={screen.code} />;
+	if (screen.state === "pairing") {
+		return <Code {...size} code={screen.code} server={location.origin} />;
+	}
 	if (screen.state === "busy") {
 		return (
 			<Message {...size}>

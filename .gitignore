@@ -3,6 +3,8 @@ node_modules/
 .vercel/
 .next/
 dist/
+# A copy of the player, for Vercel.
+apps/app/public/screen/
 next-env.d.ts
 *.tsbuildinfo
 coverage/

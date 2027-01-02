@@ -5,11 +5,13 @@ import { refreshName, SOURCES } from "@/data/names";
 import { KINDS } from "@/editor/names";
 import { requireMember } from "@/lib/auth";
 import { core } from "@/lib/core";
+import { refreshAfter } from "@/lib/refresh";
 
 export const metadata: Metadata = { title: "Data" };
 
 export default async function Data() {
 	const { orgId } = await requireMember();
+	refreshAfter();
 	const datasets = await core().datasets.list(orgId);
 	const add = (
 		<Link href="/data/new" className={buttonClass("primary")}>

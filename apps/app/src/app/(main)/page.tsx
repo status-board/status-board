@@ -6,6 +6,7 @@ import { TvPreview } from "@/components/TvPreview";
 import { Button, Empty } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
 import { core } from "@/lib/core";
+import { refreshAfter } from "@/lib/refresh";
 
 export const metadata: Metadata = { title: "Dashboards" };
 
@@ -14,6 +15,7 @@ const example = createDashboard.bind(null, "example");
 
 export default async function Dashboards() {
 	const { orgId } = await requireMember();
+	refreshAfter();
 	const dashboards = await core().dashboards.list(orgId);
 	const ids = new Set(
 		dashboards.flatMap((d) =>

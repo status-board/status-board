@@ -74,7 +74,10 @@ model Screen {
 model Pairing {
   code      String   @id
   tokenHash String   @unique
+  /// Where the screen asked from, to limit how many codes one place can get.
+  address   String?
   expiresAt DateTime
 
   @@index([expiresAt])
+  @@index([address])
 }

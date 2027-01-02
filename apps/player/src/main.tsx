@@ -37,6 +37,14 @@ function Screen() {
 		);
 	}
 	if (screen.state === "pairing") return <Code {...size} code={screen.code} />;
+	if (screen.state === "busy") {
+		return (
+			<Message {...size}>
+				Too many new screens are waiting to be added. This one shows a code as
+				soon as there is room.
+			</Message>
+		);
+	}
 	if (screen.state === "empty") {
 		return (
 			<Message {...size}>

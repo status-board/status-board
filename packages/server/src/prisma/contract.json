@@ -400,6 +400,13 @@
           },
           "Pairing": {
             "fields": {
+              "address": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "code": {
                 "nullable": false,
                 "type": {
@@ -428,6 +435,9 @@
             "relations": {},
             "storage": {
               "fields": {
+                "address": {
+                  "column": "address"
+                },
                 "code": {
                   "column": "code"
                 },
@@ -847,6 +857,11 @@
             },
             "Pairing": {
               "columns": {
+                "address": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "code": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -868,6 +883,14 @@
               },
               "foreignKeys": [],
               "indexes": [
+                {
+                  "columns": [
+                    "address"
+                  ],
+                  "name": "Pairing_address_idx_2629f7e3",
+                  "prefix": "Pairing_address_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "expiresAt"
@@ -997,7 +1020,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "277957ee6c12c6809e97c793ed7a35856d144386c622baf3fa19ee43e7691c90"
+    "storageHash": "219befbf2e249352a3db0b3be309733e2431474b43f293181f51bb4949eef9ec"
   },
   "execution": {
     "executionHash": "ede122917dee6628adfaaceba930e9a48e67f3e7aa9e862f8eb2ca60096de96e",

@@ -4,6 +4,7 @@ import { EXAMPLE, fromText, parseRows, TYPED_KINDS, toText } from "./data/csv";
 import { pathFor } from "./data/paths";
 import { addWidget, fitInGrid, place, smallestGrid } from "./editor/edit";
 import { begin, change, redo, undo } from "./editor/history";
+import { clientAddress } from "./lib/address";
 
 const board = dashboard.parse({
 	formatVersion: 1,
@@ -160,5 +161,27 @@ describe("picking a path in a reply", () => {
 	it("works when the whole reply is the list", () => {
 		expect(pathFor([{ a: 1 }], ["0", "a"], "rows", "")).toBe("");
 		expect(pathFor([{ a: 1 }], ["0", "a"], "inRow", "")).toBe("a");
+	});
+});
+
+describe("client address", () => {
+	it.each([
+		["203.0.113.7", "203.0.113.7"],
+		["::ffff:203.0.113.7", "203.0.113.7"],
+		// The first part is whatever the visitor sent.
+		["1.1.1.1, 203.0.113.7", "203.0.113.7"],
+		["2001:DB8:0:1:aaaa::1", "2001:db8:0:1::/64"],
+		["2001:db8:0000:0001:1:2:3:4", "2001:db8:0:1::/64"],
+		["2001:db8::1", "2001:db8:0:0::/64"],
+		["::1", "0:0:0:0::/64"],
+		["unknown", null],
+		["", null],
+	])("reads %j as %j", (header, expected) => {
+		const headers = new Headers({ "x-forwarded-for": header });
+		expect(clientAddress(headers)).toBe(expected);
+	});
+
+	it("is unknown without the header", () => {
+		expect(clientAddress(new Headers())).toBeNull();
 	});
 });

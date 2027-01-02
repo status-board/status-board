@@ -421,6 +421,54 @@ describe("screens", () => {
 		expect(await core.screens.state(token)).not.toEqual(first);
 	});
 
+	it("gives one address a limited number of codes at a time", async () => {
+		const tokens = Array.from({ length: 30 }, newToken);
+		for (const token of tokens) {
+			expect(await core.screens.state(token, "1.2.3.4")).toMatchObject({
+				state: "pairing",
+			});
+		}
+		const late = newToken();
+		expect(await core.screens.state(late, "1.2.3.4")).toEqual({
+			state: "busy",
+		});
+		// The ones that are waiting already keep their code.
+		expect(await core.screens.state(tokens[0] ?? "", "1.2.3.4")).toMatchObject({
+			state: "pairing",
+		});
+		expect(await core.screens.state(newToken(), "1.2.3.5")).toMatchObject({
+			state: "pairing",
+		});
+		await core.pool.query(
+			`UPDATE "Pairing" SET "expiresAt" = now() - interval '1 second' WHERE "address" = '1.2.3.4'`,
+		);
+		expect(await core.screens.state(late, "1.2.3.4")).toMatchObject({
+			state: "pairing",
+		});
+	});
+
+	it("stops giving out codes when there are far too many, but screens keep working", async () => {
+		const added = await core.screens.addLink(org, {
+			name: "Lobby",
+			dashboardId: null,
+		});
+		await core.pool.query(
+			`INSERT INTO "Pairing" ("code", "tokenHash", "address", "expiresAt")
+			 SELECT 'flood' || n, 'flood' || n, 'flood' || n, now() + interval '1 minute'
+			 FROM generate_series(1, 10000) AS n`,
+		);
+		try {
+			expect(await core.screens.state(newToken(), "1.2.3.6")).toEqual({
+				state: "busy",
+			});
+			expect(await core.screens.state(added, "1.2.3.6")).toMatchObject({
+				state: "empty",
+			});
+		} finally {
+			await core.pool.query(`DELETE FROM "Pairing" WHERE "code" LIKE 'flood%'`);
+		}
+	});
+
 	it("can't show a dashboard of another organization", async () => {
 		const dashboardId = await core.dashboards.create(randomUUID(), board());
 		await expect(

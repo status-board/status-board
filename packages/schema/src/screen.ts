@@ -6,6 +6,8 @@ import { widgetData } from "./data.ts";
 export const screenState = z.discriminatedUnion("state", [
 	/** Nobody has added this screen yet, so it shows a code to type in. */
 	z.object({ state: z.literal("pairing"), code: z.string() }),
+	/** Too many screens are waiting to be added, so this one gets no code yet. */
+	z.object({ state: z.literal("busy") }),
 	/** Added, but without a published dashboard. */
 	z.object({ state: z.literal("empty"), screen: z.string() }),
 	z.object({

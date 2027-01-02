@@ -35,7 +35,8 @@ back it up first:
 docker compose exec db pg_dump -U postgres postgres > backup.sql
 ```
 
-To put it on the internet, run it behind a reverse proxy that handles HTTPS.
+To put it on the internet, run it behind a reverse proxy that handles HTTPS and sets `X-Forwarded-For`, which limits how
+often one address can try.
 
 ## What is here
 

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'277957ee6c12c6809e97c793ed7a35856d144386c622baf3fa19ee43e7691c90'>;
+  StorageHashBase<'219befbf2e249352a3db0b3be309733e2431474b43f293181f51bb4949eef9ec'>;
 export type ExecutionHash =
   ExecutionHashBase<'ede122917dee6628adfaaceba930e9a48e67f3e7aa9e862f8eb2ca60096de96e'>;
 export type ProfileHash =
@@ -364,6 +364,7 @@ export namespace Models {
     readonly [RelationKeys]?: never;
   };
   export type public_Pairing = {
+    address: FieldOutputTypes['public']['Pairing']['address'];
     code: FieldOutputTypes['public']['Pairing']['code'];
     expiresAt: FieldOutputTypes['public']['Pairing']['expiresAt'];
     tokenHash: FieldOutputTypes['public']['Pairing']['tokenHash'];
@@ -664,6 +665,12 @@ type ContractBase = Omit<
             };
             readonly Pairing: {
               columns: {
+                readonly address: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly code: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -687,6 +694,12 @@ type ContractBase = Omit<
               primaryKey: { readonly columns: readonly ['code'] };
               uniques: readonly [{ readonly columns: readonly ['tokenHash'] }];
               indexes: readonly [
+                {
+                  readonly name: 'Pairing_address_idx_2629f7e3';
+                  readonly prefix: 'Pairing_address_idx';
+                  readonly columns: readonly ['address'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'Pairing_expiresAt_idx_6b6b8c10';
                   readonly prefix: 'Pairing_expiresAt_idx';
@@ -1029,6 +1042,10 @@ type ContractBase = Omit<
           };
           readonly Pairing: {
             readonly fields: {
+              readonly address: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly code: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1051,6 +1068,7 @@ type ContractBase = Omit<
               readonly table: 'Pairing';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly address: { readonly column: 'address' };
                 readonly code: { readonly column: 'code' };
                 readonly expiresAt: { readonly column: 'expiresAt' };
                 readonly tokenHash: { readonly column: 'tokenHash' };

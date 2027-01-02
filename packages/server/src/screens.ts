@@ -6,6 +6,10 @@ import { UserError } from "./errors.ts";
 import type { Db } from "./prisma/db.ts";
 
 const CODE_LIFETIME = 15 * 60_000;
+/** Anyone can ask for a code, so one place can't have more than this at a time. */
+const CODES_PER_ADDRESS = 30;
+/** Addresses can be faked, so this keeps the table small whatever happens. */
+const CODES = 10_000;
 /** Screens ask every few seconds, and a write each time would add up. */
 const SEEN_EVERY = 30_000;
 const ONLINE_FOR = 90_000;
@@ -31,18 +35,33 @@ export function createScreens(
 	};
 
 	/** The code a new screen shows. The same screen keeps its code until it expires. */
-	async function codeFor(tokenHash: string): Promise<string> {
+	async function pair(
+		tokenHash: string,
+		address: string | null,
+	): Promise<ScreenState> {
 		const now = new Date();
 		const existing = await pairings.where({ tokenHash }).first();
-		if (existing && existing.expiresAt > now) return existing.code;
+		if (existing && existing.expiresAt > now) {
+			return { state: "pairing", code: existing.code };
+		}
 		await pairings.where((p) => p.expiresAt.lte(now)).deleteAll();
+		const [all, here] = await Promise.all([
+			pairings.aggregate((a) => ({ count: a.count() })),
+			address === null
+				? { count: 0 }
+				: pairings.where({ address }).aggregate((a) => ({ count: a.count() })),
+		]);
+		if (all.count >= CODES || here.count >= CODES_PER_ADDRESS) {
+			return { state: "busy" };
+		}
 		const code = newCode();
 		await pairings.create({
 			code,
 			tokenHash,
+			address,
 			expiresAt: new Date(now.getTime() + CODE_LIFETIME),
 		});
-		return code;
+		return { state: "pairing", code };
 	}
 
 	return {
@@ -124,10 +143,13 @@ export function createScreens(
 		},
 
 		/** What the screen that holds this token should show now. */
-		async state(token: string): Promise<ScreenState> {
+		async state(
+			token: string,
+			address: string | null = null,
+		): Promise<ScreenState> {
 			const tokenHash = hashToken(token);
 			const screen = await model.where({ tokenHash }).first();
-			if (!screen) return { state: "pairing", code: await codeFor(tokenHash) };
+			if (!screen) return pair(tokenHash, address);
 
 			const { orgId, dashboardId, lastSeenAt } = screen;
 			const now = Date.now();

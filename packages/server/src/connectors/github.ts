@@ -16,6 +16,10 @@ const runs = z.object({
 	),
 });
 
+/** A hundred runs of a busy repository are more than we read in one reply. */
+const PER_PAGE = 50;
+const PAGES = 2;
+
 const STATE: Record<string, "ok" | "down"> = {
 	success: "ok",
 	failure: "down",
@@ -62,17 +66,24 @@ export async function readGithub(
 	}
 
 	const { default_branch } = await get(`/repos/${repo}`, repository);
-	const { workflow_runs } = await get(
-		`/repos/${repo}/actions/runs?branch=${encodeURIComponent(default_branch)}&per_page=100`,
-		runs,
-	);
 	// Newest first, so the first finished run of each workflow is the one to show.
-	const latest = new Map<number, (typeof workflow_runs)[number]>();
+	const latest = new Map<
+		number,
+		z.infer<typeof runs>["workflow_runs"][number]
+	>();
 	const running = new Set<number>();
-	for (const run of workflow_runs) {
-		if (latest.has(run.workflow_id)) continue;
-		if (run.status === "completed") latest.set(run.workflow_id, run);
-		else running.add(run.workflow_id);
+	for (let page = 1; page <= PAGES; page++) {
+		const { workflow_runs } = await get(
+			`/repos/${repo}/actions/runs?branch=${encodeURIComponent(default_branch)}&exclude_pull_requests=true&per_page=${PER_PAGE}&page=${page}`,
+			runs,
+		);
+		for (const run of workflow_runs) {
+			if (latest.has(run.workflow_id)) continue;
+			if (run.status === "completed") latest.set(run.workflow_id, run);
+			else running.add(run.workflow_id);
+		}
+		// Without a token GitHub allows few requests, so don't ask for nothing.
+		if (workflow_runs.length < PER_PAGE) break;
 	}
 	return {
 		kind: "status",

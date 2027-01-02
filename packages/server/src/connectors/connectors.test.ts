@@ -429,4 +429,29 @@ describe("github", () => {
 			],
 		});
 	});
+
+	it("only asks for older runs when the newest don't reach back far enough", async () => {
+		const run = (workflow_id: number, name: string) => ({
+			workflow_id,
+			name,
+			status: "completed",
+			conclusion: "success",
+		});
+		const source = { type: "github", repo: "a/b", show: "checks" } as const;
+		const older = { workflow_runs: [run(1, "CI"), run(2, "Nightly")] };
+		const busy = fake({
+			"&page=1": { workflow_runs: Array(50).fill(run(1, "CI")) },
+			"&page=2": older,
+			"/repos/a/b": { default_branch: "main" },
+		});
+		expect(await fetchData(source, {}, busy.http)).toMatchObject({
+			items: [{ name: "CI" }, { name: "Nightly" }],
+		});
+		const quiet = fake({
+			"&page=1": older,
+			"/repos/a/b": { default_branch: "main" },
+		});
+		await fetchData(source, {}, quiet.http);
+		expect(quiet.calls).toHaveLength(2);
+	});
 });

@@ -66,6 +66,22 @@ export function Problem({ children }: { children: ReactNode }) {
 	);
 }
 
+/** A page with only a few words on it, for people who aren't signed in. */
+export function Note({
+	title,
+	children,
+}: {
+	title: string;
+	children: ReactNode;
+}) {
+	return (
+		<main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
+			<h1 className="font-semibold text-3xl">{title}</h1>
+			<div className="mt-3 text-muted leading-relaxed">{children}</div>
+		</main>
+	);
+}
+
 export function Empty({
 	title,
 	children,

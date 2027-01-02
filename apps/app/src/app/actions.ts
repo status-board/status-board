@@ -18,7 +18,12 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { type Member, requireMember } from "@/lib/auth";
 import { auth } from "@/lib/auth/better-auth";
-import { cancelInvitation, invite, removePerson } from "@/lib/auth/people";
+import {
+	cancelInvitation,
+	invite,
+	removePerson,
+	resetPassword,
+} from "@/lib/auth/people";
 import { core } from "@/lib/core";
 import { createExample } from "@/lib/example";
 
@@ -226,6 +231,11 @@ export async function cancelInvite(invitationId: string) {
 		await cancelInvitation(id.parse(invitationId));
 		revalidatePath("/people");
 	});
+}
+
+/** Returns the link to send to them. */
+export async function makeResetLink(userId: string) {
+	return run((member) => resetPassword(member, id.parse(userId)));
 }
 
 export async function deletePerson(userId: string) {

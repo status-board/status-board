@@ -15,6 +15,7 @@ import {
 	vi,
 } from "vitest";
 import { createVault, newToken } from "./crypto.ts";
+import { VERSIONS } from "./dashboards.ts";
 import { nextWait, staleSince } from "./datasets.ts";
 import { type Core, createCore, migrate, startWorker } from "./index.ts";
 
@@ -169,6 +170,189 @@ describe("dashboards", () => {
 		);
 		await core.dashboards.remove(other, id);
 		expect(await core.dashboards.get(org, id)).not.toBeNull();
+	});
+});
+
+describe("earlier versions", () => {
+	const named = (name: string) => ({ ...board(), name });
+	/** A dashboard with a version for each name. The last one is the draft too. */
+	async function history(...names: string[]) {
+		const id = await core.dashboards.create(org, board());
+		let revision = 1;
+		for (const name of names) {
+			revision = await core.dashboards.save(org, id, revision, named(name));
+			await core.dashboards.publish(org, id, revision, `by ${name}`);
+		}
+		return { id, revision };
+	}
+	const numbers = async (id: string, before?: number) =>
+		(await core.dashboards.versions(org, id, before)).versions.map(
+			(v) => v.number,
+		);
+
+	it("lists who published what and when, a part at a time", async () => {
+		const { id } = await history("One", "Two");
+		expect(await core.dashboards.versions(org, id)).toEqual({
+			versions: [
+				{ number: 2, at: expect.any(Date), publishedBy: "by Two" },
+				{ number: 1, at: expect.any(Date), publishedBy: "by One" },
+			],
+			more: false,
+		});
+		await core.pool.query(
+			`INSERT INTO "DashboardVersion" ("id", "dashboardId", "number", "content", "publishedBy")
+			 SELECT gen_random_uuid(), "dashboardId", n, "content", 'user'
+			 FROM "DashboardVersion", generate_series(3, $2::int) AS n
+			 WHERE "dashboardId" = $1 AND "number" = 1`,
+			[id, VERSIONS + 1],
+		);
+		expect(await numbers(id)).toHaveLength(VERSIONS);
+		expect((await core.dashboards.versions(org, id)).more).toBe(true);
+		expect(await numbers(id, 2)).toEqual([1]);
+		expect((await core.dashboards.versions(org, id, 2)).more).toBe(false);
+	});
+
+	it("brings one back as a new version, and the draft with it", async () => {
+		const { id, revision } = await history("Good", "Broken");
+		expect(await core.dashboards.restore(org, id, revision, 1, "ada")).toEqual({
+			number: 3,
+			revision: revision + 1,
+			draftKept: false,
+		});
+		expect(await core.dashboards.published(org, id)).toMatchObject({
+			name: "Good",
+		});
+		expect(await core.dashboards.get(org, id)).toMatchObject({
+			draft: { name: "Good" },
+			revision: revision + 1,
+			published: { number: 3, current: true },
+		});
+		expect(await core.dashboards.list(org)).toMatchObject([{ name: "Good" }]);
+		// The ones before it stay as they were.
+		expect(await numbers(id)).toEqual([3, 2, 1]);
+		expect((await core.dashboards.version(org, id, 2)).content.name).toBe(
+			"Broken",
+		);
+		expect(
+			(await core.dashboards.versions(org, id)).versions[0]?.publishedBy,
+		).toBe("ada");
+	});
+
+	it("keeps changes that were never published", async () => {
+		const { id, revision } = await history("Good", "Broken");
+		const next = await core.dashboards.save(org, id, revision, named("Mine"));
+		expect(await core.dashboards.restore(org, id, next, 1, "user")).toEqual({
+			number: 3,
+			revision: next,
+			draftKept: true,
+		});
+		expect(await core.dashboards.published(org, id)).toMatchObject({
+			name: "Good",
+		});
+		expect(await core.dashboards.get(org, id)).toMatchObject({
+			draft: { name: "Mine" },
+			published: { current: false },
+		});
+	});
+
+	it("has nothing to keep when the draft is the same as that version", async () => {
+		const { id, revision } = await history("Good", "Broken");
+		const next = await core.dashboards.save(org, id, revision, named("Good"));
+		expect(
+			await core.dashboards.restore(org, id, next, 1, "user"),
+		).toMatchObject({ draftKept: false });
+		expect((await core.dashboards.get(org, id))?.published?.current).toBe(true);
+	});
+
+	it("refuses after someone else's change, and versions that don't exist", async () => {
+		const { id, revision } = await history("One", "Two");
+		await core.dashboards.save(org, id, revision, named("Theirs"));
+		await expect(
+			core.dashboards.restore(org, id, revision, 1, "user"),
+		).rejects.toThrow("Someone else changed this dashboard");
+		for (const attempt of [
+			() => core.dashboards.restore(org, id, revision + 1, 9, "user"),
+			() => core.dashboards.version(org, id, 9),
+		]) {
+			await expect(attempt()).rejects.toThrow("That version no longer exists");
+		}
+		expect(await numbers(id)).toEqual([2, 1]);
+	});
+
+	it("fills in settings that are newer than the version", async () => {
+		const { id, revision } = await history("Old", "New");
+		const saved = async () =>
+			(
+				await core.pool.query(
+					`SELECT "content" FROM "DashboardVersion" WHERE "dashboardId" = $1 AND "number" = 1`,
+					[id],
+				)
+			).rows[0].content;
+		await core.pool.query(
+			`UPDATE "DashboardVersion" SET "content" = "content" - 'showName' - 'theme'
+			 WHERE "dashboardId" = $1 AND "number" = 1`,
+			[id],
+		);
+		const old = await saved();
+		expect(old).not.toHaveProperty("theme");
+		expect((await core.dashboards.version(org, id, 1)).content).toEqual(
+			named("Old"),
+		);
+		await core.dashboards.restore(org, id, revision, 1, "user");
+		expect(await core.dashboards.published(org, id)).toEqual(named("Old"));
+		expect(await saved()).toEqual(old);
+	});
+
+	it("brings back a version whose data was deleted, and says so", async () => {
+		const datasetId = await core.datasets.create(org, {
+			name: "A",
+			source: fixed(1),
+		});
+		const id = await core.dashboards.create(
+			org,
+			board(numberWidget(datasetId)),
+		);
+		await core.dashboards.publish(org, id, 1, "user");
+		expect(await core.dashboards.version(org, id, 1)).toMatchObject({
+			withoutData: 0,
+		});
+		await core.dashboards.save(org, id, 1, board());
+		await core.dashboards.publish(org, id, 2, "user");
+		await core.datasets.remove(org, datasetId);
+
+		expect(await core.dashboards.version(org, id, 1)).toMatchObject({
+			withoutData: 1,
+		});
+		await core.dashboards.restore(org, id, 2, 1, "user");
+		const token = await core.screens.addLink(org, {
+			name: "Lobby",
+			dashboardId: id,
+		});
+		expect(await core.screens.state(token)).toMatchObject({
+			state: "showing",
+			dashboard: { widgets: [{ id: "a" }] },
+			data: {},
+		});
+	});
+
+	it("hides versions from other organizations", async () => {
+		const { id, revision } = await history("One", "Two");
+		const other = randomUUID();
+		for (const attempt of [
+			() => core.dashboards.versions(other, id),
+			() => core.dashboards.version(other, id, 1),
+			() => core.dashboards.restore(other, id, revision, 1, "eve"),
+		]) {
+			await expect(attempt()).rejects.toThrow(
+				"That dashboard no longer exists",
+			);
+		}
+		// Nor can a version be reached through a dashboard of their own.
+		const theirs = await core.dashboards.create(other, board());
+		await expect(
+			core.dashboards.restore(other, theirs, 1, 2, "eve"),
+		).rejects.toThrow("That version no longer exists");
+		expect(await numbers(id)).toEqual([2, 1]);
 	});
 });
 

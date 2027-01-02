@@ -1,7 +1,9 @@
 // Starts the built app on a new, empty database, and removes the database after.
 import { execFileSync, spawn } from "node:child_process";
+import { createWriteStream } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client } from "pg";
+import { logOf } from "./log.ts";
 
 const admin =
 	process.env.TEST_DATABASE_URL ??
@@ -52,8 +54,13 @@ try {
 	const server = spawn(
 		process.execPath,
 		[path("../.next/standalone/apps/app/server.js")],
-		{ env, stdio: "inherit" },
+		{ env, stdio: ["inherit", "pipe", "pipe"] },
 	);
+	const log = createWriteStream(logOf(Number(env.PORT)));
+	for (const output of ["stdout", "stderr"] as const) {
+		server[output].pipe(process[output]);
+		server[output].pipe(log, { end: false });
+	}
 	server.on("exit", (code) => stop(code ?? 1));
 	for (const signal of ["SIGTERM", "SIGINT"] as const) {
 		process.on(signal, () => server.kill());

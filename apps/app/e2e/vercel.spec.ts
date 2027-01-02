@@ -1,8 +1,10 @@
+import { readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
 import { blankDashboard, type Core, createCore } from "@status-board/server";
 import { databaseOf } from "./database";
+import { logOf } from "./log";
 
 let site: Server;
 let core: Core;
@@ -25,6 +27,57 @@ test.beforeAll(async ({ baseURL }) => {
 test.afterAll(async () => {
 	await core.close();
 	site.close();
+});
+
+test("a failure is written down once, without anything private", async ({
+	request,
+	baseURL,
+}) => {
+	const written = async () => {
+		const text = await readFile(logOf(new URL(baseURL ?? "").port), "utf8");
+		return text.split("\n").filter((line) => line.startsWith("{"));
+	};
+	const token = await core.screens.addLink("team", {
+		name: "Lobby",
+		dashboardId: await core.dashboards.create("team", blankDashboard("Lobby")),
+	});
+	const screen = (await core.screens.list("team")).find(
+		({ name }) => name === "Lobby",
+	);
+	const ask = () =>
+		request.get("/api/screen?key=hunter2", {
+			headers: { authorization: `Bearer ${token}` },
+		});
+
+	await core.pool.query('ALTER TABLE "DashboardVersion" RENAME TO "Away"');
+	expect((await ask()).status()).toBe(500);
+	await core.pool.query('ALTER TABLE "Away" RENAME TO "DashboardVersion"');
+	expect((await ask()).status()).toBe(200);
+
+	const failures = async () =>
+		(await written()).filter((line) => line.includes("error"));
+	await expect.poll(failures).toHaveLength(1);
+	const [line = ""] = await failures();
+	expect(JSON.parse(line)).toMatchObject({
+		event: "request_failed",
+		method: "GET",
+		route: "/api/screen",
+		screen: screen?.id,
+		release: "0123abc",
+		error: { sqlState: "42P01" },
+	});
+	// The names of our own functions have to survive the build.
+	expect(line).toContain("show (");
+	const log = await readFile(logOf(new URL(baseURL ?? "").port), "utf8");
+	expect(log).not.toMatch(new RegExp(`${token}|hunter2|Lobby`));
+});
+
+test("anyone can ask whether screens get their data, and learns no more", async ({
+	request,
+}) => {
+	const response = await request.get("/api/health/data");
+	expect(response.status()).toBe(200);
+	expect(await response.json()).toEqual({ ok: true });
 });
 
 test("data is refreshed when a screen asks, and not by the server itself", async ({

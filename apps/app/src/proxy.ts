@@ -12,6 +12,6 @@ export default proxy;
 export const config = {
 	// Not for files, and not for screens and scripts, which have tokens of their own.
 	matcher: [
-		"/((?!_next/|screen(?:/|$)|api/(?:screen|push|health)$|.*\\.[a-z0-9]+$).*)",
+		"/((?!_next/|screen(?:/|$)|api/(?:screen|push|health|health/data)$|.*\\.[a-z0-9]+$).*)",
 	],
 };

@@ -4,6 +4,11 @@ import type { Dashboards } from "./dashboards.ts";
 import type { Datasets } from "./datasets.ts";
 import { UserError } from "./errors.ts";
 import type { Db } from "./prisma/db.ts";
+import { about } from "./report.ts";
+
+type Row = NonNullable<
+	Awaited<ReturnType<ReturnType<Db["orm"]["public"]["Screen"]["all"]>["first"]>>
+>;
 
 const CODE_LIFETIME = 15 * 60_000;
 /** Anyone can ask for a code, so one place can't have more than this at a time. */
@@ -12,7 +17,7 @@ const CODES_PER_ADDRESS = 30;
 const CODES = 10_000;
 /** Screens ask every few seconds, and a write each time would add up. */
 const SEEN_EVERY = 30_000;
-const ONLINE_FOR = 90_000;
+export const ONLINE_FOR = 90_000;
 
 export function createScreens(
 	db: Db,
@@ -62,6 +67,25 @@ export function createScreens(
 			expiresAt: new Date(now.getTime() + CODE_LIFETIME),
 		});
 		return { state: "pairing", code };
+	}
+
+	/** What a screen that was added should show. */
+	async function show(screen: Row): Promise<ScreenState> {
+		const { orgId, dashboardId, lastSeenAt } = screen;
+		const now = Date.now();
+		if (!lastSeenAt || now - lastSeenAt.getTime() > SEEN_EVERY) {
+			await model
+				.where({ id: screen.id })
+				.updateFirst({ lastSeenAt: new Date(now) });
+		}
+		const dashboard =
+			dashboardId && (await dashboards.published(orgId, dashboardId));
+		if (!dashboard) return { state: "empty", screen: screen.name };
+		const ids = new Set(
+			dashboard.widgets.map(datasetOf).filter((id) => id !== undefined),
+		);
+		const values = await datasets.values(orgId, [...ids]);
+		return { state: "showing", screen: screen.name, dashboard, ...values };
 	}
 
 	return {
@@ -150,22 +174,7 @@ export function createScreens(
 			const tokenHash = hashToken(token);
 			const screen = await model.where({ tokenHash }).first();
 			if (!screen) return pair(tokenHash, address);
-
-			const { orgId, dashboardId, lastSeenAt } = screen;
-			const now = Date.now();
-			if (!lastSeenAt || now - lastSeenAt.getTime() > SEEN_EVERY) {
-				await model
-					.where({ id: screen.id })
-					.updateFirst({ lastSeenAt: new Date(now) });
-			}
-			const dashboard =
-				dashboardId && (await dashboards.published(orgId, dashboardId));
-			if (!dashboard) return { state: "empty", screen: screen.name };
-			const ids = new Set(
-				dashboard.widgets.map(datasetOf).filter((id) => id !== undefined),
-			);
-			const values = await datasets.values(orgId, [...ids]);
-			return { state: "showing", screen: screen.name, dashboard, ...values };
+			return about({ screen: screen.id }, () => show(screen));
 		},
 	};
 }

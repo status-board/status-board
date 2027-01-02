@@ -4,6 +4,8 @@ import { createVault } from "./crypto.ts";
 import { createDashboards } from "./dashboards.ts";
 import { createDatasets } from "./datasets.ts";
 import { createDb } from "./prisma/db.ts";
+import { createHealth } from "./refreshing.ts";
+import { report } from "./report.ts";
 import { createScreens } from "./screens.ts";
 
 export { TOKEN } from "./connectors/index.ts";
@@ -28,12 +30,13 @@ export function createCore({
 }: Settings) {
 	const pool = new Pool({ connectionString: databaseUrl });
 	// Without this, a dropped idle connection would stop the whole server.
-	pool.on("error", (error) => console.error("Database connection", error));
+	pool.on("error", (error) => report("connection_lost", error));
 	const db = createDb(pool);
 	const http = createHttp({ allowPrivateNetwork });
 	const dashboards = createDashboards(db);
 	const datasets = createDatasets(db, createVault(secret), http, dashboards);
 	return {
+		health: createHealth(pool),
 		pool,
 		dashboards,
 		datasets,
